@@ -173,7 +173,7 @@ public static class RelicRules
         {
             { RelicRarity.Common, [RelicOptions.DataDisk] },
             { RelicRarity.Uncommon, [RelicOptions.GoldPlatedCables, RelicOptions.SymbioticVirus] },
-            { RelicRarity.Rare, [RelicOptions.EmotionChip, RelicOptions.Metronome, RelicOptions.PowerCell] },
+            { RelicRarity.Rare, [RelicOptions.EmotionChip, RelicOptions.PowerCell, RelicOptions.Metronome] },
             { RelicRarity.Shop, [RelicOptions.RunicCapacitor] },
         }},
         {CharacterOptions.Fool,  new Dictionary<RelicRarity, HashSet<RelicOptions>>()
