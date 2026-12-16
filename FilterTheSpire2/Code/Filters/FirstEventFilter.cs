@@ -10,6 +10,10 @@ namespace FilterTheSpire2.Code.Filters;
 /// <param name="actNum">The act to check (1-3).</param>
 public class FirstEventFilter(EventOptions eventOption, int actNum) : IFilter
 {
+    public EventOptions EventOption => eventOption;
+
+    public int ActNum => actNum;
+
     public bool IsSeedValid(SeedSearchRequest request, string seed)
     {
         // We can only deterministically check if the first event in Act 1 is an actual event

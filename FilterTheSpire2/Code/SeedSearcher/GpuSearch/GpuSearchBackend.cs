@@ -34,14 +34,17 @@ internal static class GpuSearchBackend
     private static GpuSeedScan? _scan;
     private static string? _unavailableReason;
 
+    /// <summary>Which shuffle the installed game uses, once a stage has shown it (see GpuRandom.FollowShuffle).</summary>
+    private static int? _shuffleOneDraw;
+
     public static bool TryRun(
         GpuSeedSearchRunner runner,
         SeedSearchRequest request,
         CancellationToken token,
         out string reason)
     {
-        var plan = GpuPlanBuilder.Build();
-        if (!plan.HasActiveStage)
+        var build = GpuPlanBuilder.Build(request.Filters);
+        if (!build.Plan.HasActiveStage)
         {
             reason = "no GPU-supported filters set";
             return false;
@@ -55,9 +58,16 @@ internal static class GpuSearchBackend
                 return false;
             }
 
+            var plan = ValidatePlan(_scan!, build);
+            if (!plan.HasActiveStage)
+            {
+                reason = "GPU checks disagreed with the game, see log";
+                return false;
+            }
+
             runner.SetStatus($"GPU: {_engine!.Status.DeviceName}");
             GD.Print($"[FilterTheSpire2] Running GPU-accelerated seed search on {_engine.Status}");
-            Search(runner, request, plan, _scan!, token);
+            Search(runner, request, plan, build.Table, _scan!, token);
             reason = "";
             return true;
         }
@@ -147,6 +157,91 @@ internal static class GpuSearchBackend
     }
 
     /// <summary>
+    /// Checks every stage against the CPU filter it mirrors, on random seeds, before the search
+    /// trusts it. A stage that ever rejects a seed the CPU filter accepts would make the search skip
+    /// valid seeds, so it is switched off (the CPU still applies that filter, just more slowly).
+    ///
+    /// This is also where the shuffle the installed game uses is worked out: shuffle stages are
+    /// tried both ways the first time and the one that matches is kept for the session.
+    /// Over-accepting is allowed (the CPU re-checks every survivor) but logged, since for these
+    /// stages it means the GPU model is off somewhere.
+    /// </summary>
+    internal static GpuFilterPlan ValidatePlan(GpuSeedScan scan, GpuPlanBuild build)
+    {
+        var plan = build.Plan;
+        var random = new Random();
+        var runSeeds = new ulong[SelfTestSamples];
+        for (var i = 0; i < runSeeds.Length; i++)
+        {
+            runSeeds[i] = (ulong)random.NextInt64(long.MinValue, long.MaxValue);
+        }
+
+        foreach (var check in build.Checks)
+        {
+            var expected = runSeeds.Select(check.Cpu).ToArray();
+            var expectedCount = expected.Count(e => e);
+
+            int[] modes = check.UsesShuffle && _shuffleOneDraw == null ? [1, 0]
+                : [_shuffleOneDraw ?? plan.ShuffleOneDraw];
+
+            (int Mode, int OverAccepts)? best = null;
+            string? firstMismatch = null;
+
+            foreach (var mode in modes)
+            {
+                var only = plan.Only(check.Stage);
+                only.ShuffleOneDraw = mode;
+                var actual = scan.ProbeAccepts(runSeeds, only, build.Table);
+
+                int falseRejects = 0, overAccepts = 0;
+                for (var i = 0; i < runSeeds.Length; i++)
+                {
+                    if (expected[i] && !actual[i])
+                    {
+                        falseRejects++;
+                        firstMismatch ??= $"run seed {runSeeds[i]:X16}: GPU rejects, CPU accepts (shuffle mode {mode})";
+                    }
+                    else if (!expected[i] && actual[i])
+                    {
+                        overAccepts++;
+                    }
+                }
+
+                if (falseRejects == 0 && (best == null || overAccepts < best.Value.OverAccepts))
+                {
+                    best = (mode, overAccepts);
+                }
+            }
+
+            if (best == null)
+            {
+                GD.PushWarning($"[FilterTheSpire2] GPU stage '{check.Name}' disagrees with the CPU filter, " +
+                               $"so it runs on the CPU only: {firstMismatch}");
+                plan = plan.Without(check.Stage);
+                continue;
+            }
+
+            // Only learn the shuffle from a stage that could tell the two apart.
+            if (check.UsesShuffle && _shuffleOneDraw == null && modes.Length > 1 && expectedCount > 0)
+            {
+                _shuffleOneDraw = best.Value.Mode;
+                GD.Print($"[FilterTheSpire2] GPU: game shuffle detected as {(best.Value.Mode != 0 ? "one-draw" : "per-swap")}");
+            }
+
+            if (best.Value.OverAccepts > 0)
+            {
+                GD.Print($"[FilterTheSpire2] GPU stage '{check.Name}' lets through {best.Value.OverAccepts} " +
+                         $"of {runSeeds.Length} seeds the CPU rejects (safe, but slower than it should be)");
+            }
+
+            GD.Print($"[FilterTheSpire2] GPU stage '{check.Name}' checked: CPU accepted {expectedCount} of {runSeeds.Length}");
+        }
+
+        plan.ShuffleOneDraw = _shuffleOneDraw ?? plan.ShuffleOneDraw;
+        return plan;
+    }
+
+    /// <summary>
     /// GPU on this thread, CPU verification on <see cref="SeedSearchRequest.ThreadCount"/> workers.
     /// The bounded queue between them makes the GPU wait when the CPU falls behind, rather than
     /// running ahead and buffering millions of seeds.
@@ -155,6 +250,7 @@ internal static class GpuSearchBackend
         GpuSeedSearchRunner runner,
         SeedSearchRequest request,
         GpuFilterPlan plan,
+        int[] table,
         GpuSeedScan scan,
         CancellationToken token)
     {
@@ -169,7 +265,7 @@ internal static class GpuSearchBackend
             // A random place in the seed space, so repeated searches don't return the same seed.
             var start = (ulong)Random.Shared.NextInt64(long.MaxValue) % GpuSeedString.SpaceSize;
 
-            foreach (var index in scan.Scan(plan, start, GpuSeedString.SpaceSize, token, runner.AddSeedsExamined))
+            foreach (var index in scan.Scan(plan, table, start, GpuSeedString.SpaceSize, token, runner.AddSeedsExamined))
             {
                 queue.Add(index, token);
             }

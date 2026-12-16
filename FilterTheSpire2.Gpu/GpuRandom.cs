@@ -79,6 +79,58 @@ public struct GpuRandom
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int NextInt(int maxExclusive) => (int)(NextDouble() * maxExclusive);
 
+    /// <summary><c>Rng.NextBool()</c>, which is <c>NextInt(2) == 0</c>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool NextBool() => NextInt(2) == 0;
+
+    /// <summary>
+    /// <c>Rng.NextFloat()</c>: one draw, the double rounded to float. Returned widened back to
+    /// double so comparisons against the game's double constants round exactly as in C#.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public double NextFloat() => (float)NextDouble();
+
+    /// <summary>
+    /// Where the entry at <paramref name="pos"/> of a <paramref name="length"/>-long list ends up
+    /// after the game's <c>UnstableShuffle</c> on this stream, without shuffling anything: the
+    /// shuffle is a descending Fisher-Yates, so one index can be followed through its swaps.
+    ///
+    /// <paramref name="oneDraw"/> selects between the two shuffle implementations the game has
+    /// shipped: non-zero runs the swaps on a fresh stream seeded by ONE draw of this stream (newer
+    /// builds); zero draws every swap from this stream (length - 1 draws). The mod's self-test
+    /// works out which one the installed game uses.
+    /// </summary>
+    public int FollowShuffle(int length, int pos, int oneDraw)
+    {
+        if (oneDraw != 0)
+        {
+            var swaps = new GpuRandom(NextULong());
+            return swaps.FollowSwaps(length, pos);
+        }
+
+        return FollowSwaps(length, pos);
+    }
+
+    private int FollowSwaps(int length, int pos)
+    {
+        for (int n = length - 1; n >= 1; n--)
+        {
+            int k = NextInt(n + 1);
+            if (pos == k) pos = n;
+            else if (pos == n) pos = k;
+        }
+
+        return pos;
+    }
+
+    /// <summary>Advances this stream exactly as a shuffle of <paramref name="length"/> would.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void BurnShuffle(int length, int oneDraw)
+    {
+        if (oneDraw != 0) NextULong();
+        else if (length > 1) Burn(length - 1);
+    }
+
     /// <summary>Advance without using the values.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Burn(int draws)

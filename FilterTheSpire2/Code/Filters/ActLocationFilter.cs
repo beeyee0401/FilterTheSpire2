@@ -6,6 +6,10 @@ namespace FilterTheSpire2.Code.Filters;
 
 public class ActLocationFilter(ActLocations actLocation, int actNum) : IFilter
 {
+    public ActLocations ActLocation => actLocation;
+
+    public int ActNum => actNum;
+
     public bool IsSeedValid(SeedSearchRequest request, string seed)
     {
         if (!ActLocationRules.IsValidForAct(actNum, actLocation))

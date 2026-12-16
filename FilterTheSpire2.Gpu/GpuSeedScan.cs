@@ -42,8 +42,9 @@ public sealed class GpuSeedScan : IDisposable
     public const int DefaultHitCapacity = 1 << 20;
 
     private readonly GpuEngine _engine;
-    private readonly Action<Index1D, ulong, int, long, GpuFilterPlan, ArrayView<ulong>, ArrayView<int>> _scanKernel;
+    private readonly Action<Index1D, ulong, int, long, GpuFilterPlan, ArrayView<int>, ArrayView<ulong>, ArrayView<int>> _scanKernel;
     private readonly Action<Index1D, ArrayView<ulong>, ulong, int, ArrayView<ulong>, ArrayView<int>> _probeKernel;
+    private readonly Action<Index1D, ArrayView<ulong>, GpuFilterPlan, ArrayView<int>, ArrayView<byte>> _acceptKernel;
     private readonly MemoryBuffer1D<ulong, Stride1D.Dense> _hits;
     private readonly MemoryBuffer1D<int, Stride1D.Dense> _counter;
     private readonly int _hitCapacity;
@@ -54,9 +55,11 @@ public sealed class GpuSeedScan : IDisposable
         _engine = engine;
         _hitCapacity = hitCapacity;
         _scanKernel = engine.Accelerator.LoadAutoGroupedStreamKernel<
-            Index1D, ulong, int, long, GpuFilterPlan, ArrayView<ulong>, ArrayView<int>>(ScanKernel);
+            Index1D, ulong, int, long, GpuFilterPlan, ArrayView<int>, ArrayView<ulong>, ArrayView<int>>(ScanKernel);
         _probeKernel = engine.Accelerator.LoadAutoGroupedStreamKernel<
             Index1D, ArrayView<ulong>, ulong, int, ArrayView<ulong>, ArrayView<int>>(ProbeKernel);
+        _acceptKernel = engine.Accelerator.LoadAutoGroupedStreamKernel<
+            Index1D, ArrayView<ulong>, GpuFilterPlan, ArrayView<int>, ArrayView<byte>>(AcceptKernel);
         _hits = engine.Accelerator.Allocate1D<ulong>(hitCapacity);
         _counter = engine.Accelerator.Allocate1D<int>(1);
     }
@@ -70,16 +73,19 @@ public sealed class GpuSeedScan : IDisposable
     /// <summary>
     /// Scan <paramref name="count"/> seed indices starting at <paramref name="start"/> (wrapping
     /// at <see cref="GpuSeedString.SpaceSize"/>), yielding those that pass the plan.
+    /// <paramref name="table"/> is the plan's variable-length data (may be empty).
     /// <paramref name="onScanned"/> is called with the number of seeds each tile covered.
     /// </summary>
     public IEnumerable<ulong> Scan(
         GpuFilterPlan plan,
+        int[] table,
         ulong start,
         ulong count,
         CancellationToken cancellationToken = default,
         Action<long>? onScanned = null,
         long maxTileSize = DefaultMaxTileSize)
     {
+        using var tableBuffer = UploadTable(table);
         long tile = Math.Min(ProbeTileSize, maxTileSize);
         long densityCap = long.MaxValue;
         ulong done = 0;
@@ -97,7 +103,7 @@ public sealed class GpuSeedScan : IDisposable
 
             if (!DeviceLost)
             {
-                var result = Launch(tileStart, span, plan, out int found, out double seconds);
+                var result = Launch(tileStart, span, plan, tableBuffer.View, out int found, out double seconds);
 
                 if (result == Launched.Overflowed)
                 {
@@ -149,9 +155,28 @@ public sealed class GpuSeedScan : IDisposable
         return (seeds.GetAsArray1D(), picks.GetAsArray1D());
     }
 
+    /// <summary>
+    /// For the self-test: whether the DEVICE accepts each run seed under <paramref name="plan"/>, so
+    /// the mod can compare a stage against the CPU filter it mirrors.
+    /// </summary>
+    public bool[] ProbeAccepts(ulong[] runSeeds, GpuFilterPlan plan, int[] table)
+    {
+        var acc = _engine.Accelerator;
+        using var seeds = acc.Allocate1D(runSeeds);
+        using var tableBuffer = UploadTable(table);
+        using var accepted = acc.Allocate1D<byte>(runSeeds.Length);
+        _acceptKernel(runSeeds.Length, seeds.View, plan, tableBuffer.View, accepted.View);
+        acc.Synchronize();
+        return accepted.GetAsArray1D().Select(b => b != 0).ToArray();
+    }
+
+    /// <summary>ILGPU won't bind an empty view, so an empty table still gets one element.</summary>
+    private MemoryBuffer1D<int, Stride1D.Dense> UploadTable(int[] table) =>
+        _engine.Accelerator.Allocate1D(table.Length == 0 ? [0] : table);
+
     private enum Launched { Ok, Overflowed, Failed }
 
-    private Launched Launch(ulong tileStart, long span, GpuFilterPlan plan, out int found, out double seconds)
+    private Launched Launch(ulong tileStart, long span, GpuFilterPlan plan, ArrayView<int> table, out int found, out double seconds)
     {
         found = 0;
         var watch = Stopwatch.StartNew();
@@ -159,7 +184,7 @@ public sealed class GpuSeedScan : IDisposable
         {
             _counter.MemSetToZero();
             int threads = (int)((span + PerThread - 1) / PerThread);
-            _scanKernel(threads, tileStart, PerThread, span, plan, _hits.View, _counter.View);
+            _scanKernel(threads, tileStart, PerThread, span, plan, table, _hits.View, _counter.View);
             _engine.Accelerator.Synchronize();
             found = _counter.GetAsArray1D()[0];
         }
@@ -191,6 +216,7 @@ public sealed class GpuSeedScan : IDisposable
         int perThread,
         long span,
         GpuFilterPlan plan,
+        ArrayView<int> table,
         ArrayView<ulong> hits,
         ArrayView<int> counter)
     {
@@ -203,7 +229,7 @@ public sealed class GpuSeedScan : IDisposable
         {
             ulong index = tileStart + (ulong)i;
             ulong runSeed = GpuSeedString.RunSeed(index);
-            if (!GpuFilterStages.Accepts(runSeed, plan)) continue;
+            if (!GpuFilterStages.Accepts(runSeed, plan, table)) continue;
 
             int slot = Atomic.Add(ref counter[0], 1);
             if (slot < hits.Length) hits[slot] = index;
@@ -221,6 +247,16 @@ public sealed class GpuSeedScan : IDisposable
         ulong runSeed = GpuSeedString.RunSeed(indices[i]);
         runSeeds[i] = runSeed;
         act1Picks[i] = GpuFilterStages.Act1Pick(runSeed, actSelectionNameHash, act1CandidateCount);
+    }
+
+    private static void AcceptKernel(
+        Index1D i,
+        ArrayView<ulong> runSeeds,
+        GpuFilterPlan plan,
+        ArrayView<int> table,
+        ArrayView<byte> accepted)
+    {
+        accepted[i] = GpuFilterStages.Accepts(runSeeds[i], plan, table) ? (byte)1 : (byte)0;
     }
 
     public void Dispose()

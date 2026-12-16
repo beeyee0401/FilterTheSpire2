@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using FilterTheSpire2.Code.Ancients.Config;
 using FilterTheSpire2.Code.Helpers;
 
@@ -5,9 +6,32 @@ namespace FilterTheSpire2.Code.Ancients.Filtering;
 
 public class Tezcatara : AbstractAncient
 {
+    public const string AncientId = "TEZCATARA";
+
+    /// <summary>One relic is picked from each list, in order. Shared with the GPU search.</summary>
+    public static readonly ImmutableArray<ImmutableArray<TezcataraOptions>> OptionLists =
+    [
+        [
+            TezcataraOptions.VeryHotCocoa,
+            TezcataraOptions.YummyCookie,
+            TezcataraOptions.NutritiousSoup
+        ],
+        [
+            TezcataraOptions.BiiigHug,
+            TezcataraOptions.Storybook,
+            TezcataraOptions.ToastyMittens
+        ],
+        [
+            TezcataraOptions.GoldenCompass,
+            TezcataraOptions.PumpkinCandle,
+            TezcataraOptions.ToyBox,
+            TezcataraOptions.SealOfGold,
+        ],
+    ];
+
     public Tezcatara()
     {
-        Id = "TEZCATARA";
+        Id = AncientId;
     }
 
     public override bool CheckOptions(ulong seed, Enum? relicOption)
@@ -16,40 +40,12 @@ public class Tezcatara : AbstractAncient
         {
             return true;
         }
-        
+
         var rng = RngHelper.GetEventRng(seed, Id!);
-        var list1 = new List<TezcataraOptions>()
-        {
-            TezcataraOptions.VeryHotCocoa,
-            TezcataraOptions.YummyCookie,
-            TezcataraOptions.NutritiousSoup
-        };
-        
-        var list2 = new List<TezcataraOptions>()
-        {
-            TezcataraOptions.BiiigHug,
-            TezcataraOptions.Storybook,
-            TezcataraOptions.ToastyMittens
-        };
-        
-        var list3 = new List<TezcataraOptions>()
-        {
-            TezcataraOptions.GoldenCompass,
-            TezcataraOptions.PumpkinCandle,
-            TezcataraOptions.ToyBox,
-            TezcataraOptions.SealOfGold,
-        };
 
-        var optionLists = new List<List<TezcataraOptions>>()
+        foreach (var optionList in OptionLists)
         {
-            list1,
-            list2,
-            list3
-        };
-
-        foreach (var optionList in optionLists)
-        {
-            var option = rng.NextItem(optionList);
+            var option = rng.NextItem(optionList.ToList());
             if (option == relic)
             {
                 return true;

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using FilterTheSpire2.Code.Ancients.Config;
 using FilterTheSpire2.Code.Helpers;
 
@@ -5,9 +6,35 @@ namespace FilterTheSpire2.Code.Ancients.Filtering;
 
 public class Pael : AbstractAncient
 {
+    public const string AncientId = "PAEL";
+
+    /// <summary>One relic is picked from each list, in order. Shared with the GPU search.</summary>
+    public static readonly ImmutableArray<ImmutableArray<PaelOptions>> OptionLists =
+    [
+        [
+            PaelOptions.PaelsFlesh,
+            PaelOptions.PaelsHorn,
+            PaelOptions.PaelsTears
+        ],
+        [
+            PaelOptions.PaelsWing,
+            PaelOptions.PaelsClaw,
+            PaelOptions.PaelsTooth,
+            PaelOptions.PaelsWing,
+            PaelOptions.PaelsClaw,
+            PaelOptions.PaelsTooth,
+            PaelOptions.PaelsGrowth,
+        ],
+        [
+            PaelOptions.PaelsEye,
+            PaelOptions.PaelsBlood,
+            PaelOptions.PaelsLegion
+        ],
+    ];
+
     public Pael()
     {
-        Id = "PAEL";
+        Id = AncientId;
     }
 
     public override bool CheckOptions(ulong seed, Enum? relicOption)
@@ -16,43 +43,12 @@ public class Pael : AbstractAncient
         {
             return true;
         }
-        
+
         var rng = RngHelper.GetEventRng(seed, Id!);
-        var list1 = new List<PaelOptions>()
-        {
-            PaelOptions.PaelsFlesh,
-            PaelOptions.PaelsHorn,
-            PaelOptions.PaelsTears
-        };
-        
-        var list2 = new List<PaelOptions>()
-        {
-            PaelOptions.PaelsWing,
-            PaelOptions.PaelsClaw,
-            PaelOptions.PaelsTooth,
-            PaelOptions.PaelsWing,
-            PaelOptions.PaelsClaw,
-            PaelOptions.PaelsTooth,
-            PaelOptions.PaelsGrowth,
-        };
-        
-        var list3 = new List<PaelOptions>()
-        {
-            PaelOptions.PaelsEye,
-            PaelOptions.PaelsBlood,
-            PaelOptions.PaelsLegion
-        };
 
-        var optionLists = new List<List<PaelOptions>>()
+        foreach (var optionList in OptionLists)
         {
-            list1,
-            list2,
-            list3
-        };
-
-        foreach (var optionList in optionLists)
-        {
-            var option =  rng.NextItem(optionList);
+            var option = rng.NextItem(optionList.ToList());
             if (option == relic)
             {
                 return true;

@@ -8,6 +8,13 @@ namespace FilterTheSpire2.Code.Filters;
 
 public class AncientRelicFilter(Ancient selectedAncient, Enum? relicOption, int actNum) : IFilter
 {
+    public Ancient SelectedAncient => selectedAncient;
+
+    /// <summary>The relic wanted from the ancient, or null when only the ancient's appearance matters.</summary>
+    public Enum? RelicOption => relicOption;
+
+    public int ActNum => actNum;
+
     public bool IsSeedValid(SeedSearchRequest request, string seed)
     {
         var seedLong = RngHelper.GetSeedHash(seed);

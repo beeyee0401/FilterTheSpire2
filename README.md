@@ -39,7 +39,12 @@ Off by default. Turn on **Use GPU acceleration** in the mod config (Performance 
 When it is on, the search runs inside the game as usual, but seeds are first pre-filtered on the graphics card (CUDA, then OpenCL, via [ILGPU](https://github.com/m4rs-mt/ILGPU)), and every seed the GPU lets through is still checked by the same CPU filters. Results are the same; matching seeds are just found faster.
 
 - Needs `FilterTheSpire2.Gpu.dll` and `ILGPU.dll` in the mod folder next to `FilterTheSpire2.dll` (the build copies them).
-- Only filters that have been ported to the GPU are sped up. So far that's the **Act 1 location, Act 1 boss and Act 1 first event**. With no ported filter set, the GPU option just runs the CPU search.
-- On the first GPU search of a session the mod checks the GPU against the game's own code on a few thousand seeds. If anything disagrees (for example after a game patch), or if no usable GPU is found, it uses the CPU search and writes the reason to the game log. The search overlay shows which one is running.
+- Only filters that have been ported to the GPU are sped up. So far:
+  - **Neow's relic offer** (the relic picked in the Neow dropdown)
+  - **the Act 2 / Act 3 ancients' relic offers** (Orobas, Pael, Tezcatara, Darv, Nonupeipe, Tanx, Vakuu). The GPU checks what the ancient would offer; whether that ancient actually appears in the act is still checked on the CPU.
+  - **Act 1 location, Act 1 boss and Act 1 first event**
+
+  Not yet on the GPU: Neow follow-ups (capsule relics, card transforms, Lost Coffer, Kaleidoscope, Phial Holster, Neow's Bones), an ancient picked with relic set to Any, bosses and events past Act 1, and the general relic filters. With no ported filter set, the GPU option just runs the CPU search.
+- Every GPU search first checks each GPU filter against the mod's normal CPU filter on a few thousand random seeds; a filter that disagrees is left to the CPU for that search (logged). On the first GPU search of a session the mod also checks the GPU against the game's own code on a few thousand seeds. If anything disagrees (for example after a game patch), or if no usable GPU is found, it uses the CPU search and writes the reason to the game log. The search overlay shows which one is running.
 - `FTS2_GPU` environment variable (optional): `cuda`, `opencl`, `cpu` (ILGPU's CPU emulator, for testing only) or `off`.
 - Code: `FilterTheSpire2.Gpu/` (kernels; no game dependency, tests in `FilterTheSpire2.Gpu.Tests/` run without the game or a GPU) and `FilterTheSpire2/Code/SeedSearcher/GpuSearch/` (the in-game side). The GPU approach is adapted from [StS2-Multiplayer-Seed-Finder](https://github.com/AlejandroGA-GHUB/StS2-Multiplayer-Seed-Finder) (MIT).

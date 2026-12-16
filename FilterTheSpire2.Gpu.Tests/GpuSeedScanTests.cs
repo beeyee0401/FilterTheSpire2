@@ -83,12 +83,12 @@ public sealed class GpuSeedScanTests
 
         var expected = new List<ulong>();
         for (ulong i = 0; i < count; i++)
-            if (GpuFilterStages.Accepts(GpuSeedString.RunSeed(start + i), plan))
+            if (GpuFilterStages.Act1Pick(GpuSeedString.RunSeed(start + i), ActNameHash, 2) == 1)
                 expected.Add(start + i);
 
         using var scan = new GpuSeedScan(_engine!);
         long scanned = 0;
-        var actual = scan.Scan(plan, start, count, onScanned: n => scanned += n).ToList();
+        var actual = scan.Scan(plan, [], start, count, onScanned: n => scanned += n).ToList();
 
         CollectionAssert.AreEqual(expected, actual);
         Assert.AreEqual((long)count, scanned);
@@ -110,12 +110,12 @@ public sealed class GpuSeedScanTests
         const ulong count = 50_000UL;
         var expected = new List<ulong>();
         for (ulong i = 0; i < count; i++)
-            if (GpuFilterStages.Accepts(GpuSeedString.RunSeed(i), plan))
+            if (GpuFilterStages.Act1Pick(GpuSeedString.RunSeed(i), ActNameHash, 2) == 0)
                 expected.Add(i);
 
         // A tiny buffer forces repeated halving.
         using var scan = new GpuSeedScan(_engine!, hitCapacity: 1000);
-        var actual = scan.Scan(plan, 0, count).ToList();
+        var actual = scan.Scan(plan, [], 0, count).ToList();
 
         CollectionAssert.AreEqual(expected, actual);
     }
@@ -127,7 +127,7 @@ public sealed class GpuSeedScanTests
 
         ulong start = GpuSeedString.SpaceSize - 100;
         using var scan = new GpuSeedScan(_engine!);
-        var actual = scan.Scan(plan, start, 200).ToList();
+        var actual = scan.Scan(plan, [], start, 200).ToList();
 
         var expected = Enumerable.Range(0, 100).Select(i => start + (ulong)i)
             .Concat(Enumerable.Range(0, 100).Select(i => (ulong)i)).ToList();

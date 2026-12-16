@@ -6,23 +6,22 @@ namespace FilterTheSpire2.Code.Ancients.Filtering;
 
 public class Darv : AbstractAncient
 {
+    public const string AncientId = "DARV";
+
+    /// <summary>Offered on a coin flip, in place of the third shuffled relic.</summary>
+    public const DarvOptions CoinFlipOption = DarvOptions.DustyTome;
+
     private readonly int _actNum;
 
     public Darv(int actNum)
     {
-        Id = "DARV";
+        Id = AncientId;
         _actNum = actNum;
     }
 
-    public override bool CheckOptions(ulong seed, Enum? relicOption)
+    /// <summary>The relics Darv shuffles in a given act, in the game's order. Shared with the GPU search.</summary>
+    public static List<DarvOptions> GetOptions(int actNum)
     {
-        if (relicOption is not DarvOptions relic)
-        {
-            return true;
-        }
-
-        var rng = RngHelper.GetEventRng(seed, Id!);
-
         var source = new List<DarvOptions>
         {
             DarvOptions.Astrolabe,
@@ -34,18 +33,32 @@ public class Darv : AbstractAncient
             DarvOptions.SneckoEye
         };
 
-        if (_actNum == 2)
+        if (actNum == 2)
         {
             source.Add(DarvOptions.EctoplasmAct2);
             source.Add(DarvOptions.SozuAct2);
         }
 
-        if (_actNum >= 2)
+        if (actNum >= 2)
         {
             source.Add(DarvOptions.PhilosophersStone);
             source.Add(DarvOptions.VelvetChoker);
         }
-        
+
+        return source;
+    }
+
+    public override bool CheckOptions(ulong seed, Enum? relicOption)
+    {
+        if (relicOption is not DarvOptions relic)
+        {
+            return true;
+        }
+
+        var rng = RngHelper.GetEventRng(seed, Id!);
+
+        var source = GetOptions(_actNum);
+
         foreach (var _ in source)
         {
             rng.NextInt(1);
@@ -57,7 +70,7 @@ public class Darv : AbstractAncient
         if (rng.NextBool())
         {
             finalList = source.Take(2).ToList();
-            finalList.Add(DarvOptions.DustyTome);
+            finalList.Add(CoinFlipOption);
         }
         else
         {

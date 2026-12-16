@@ -11,6 +11,12 @@ namespace FilterTheSpire2.Code.Filters;
 /// act's normal (first) boss.</param>
 public class BossFilter(BossOptions bossOption, int actNum, bool isSecondBoss = false) : IFilter
 {
+    public BossOptions BossOption => bossOption;
+
+    public int ActNum => actNum;
+
+    public bool IsSecondBoss => isSecondBoss;
+
     public bool IsSeedValid(SeedSearchRequest request, string seed)
     {
         // The second boss only exists at A10
