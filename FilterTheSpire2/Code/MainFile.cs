@@ -1,6 +1,7 @@
 using BaseLib.Config;
 using FilterTheSpire2.Code.Config;
 using FilterTheSpire2.Code.Filters;
+using FilterTheSpire2.Code.SeedSearcher.GpuSearch;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Modding;
@@ -18,6 +19,7 @@ public partial class MainFile : Node
 
     public static void Initialize()
     {
+        GpuAssemblyResolver.Register();
         Harmony harmony = new(ModId);
         ModConfigRegistry.Register(ModId, new FilterTheSpire2Config());
         harmony.PatchAll();

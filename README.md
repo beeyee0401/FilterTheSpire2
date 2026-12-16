@@ -31,3 +31,15 @@ To unify your saves, you can use the [UnifiedSavePath](https://www.nexusmods.com
   - Linux - ~/.local/share/SlayTheSpire2/steam/your_steam_id/
 - In-game, change to profile A
 - start a run, just to make sure it saves across the next restart
+
+# GPU acceleration (experimental)
+
+Off by default. Turn on **Use GPU acceleration** in the mod config (Performance section). When it is off, the original CPU-only search runs exactly as before.
+
+When it is on, the search runs inside the game as usual, but seeds are first pre-filtered on the graphics card (CUDA, then OpenCL, via [ILGPU](https://github.com/m4rs-mt/ILGPU)), and every seed the GPU lets through is still checked by the same CPU filters. Results are the same; matching seeds are just found faster.
+
+- Needs `FilterTheSpire2.Gpu.dll` and `ILGPU.dll` in the mod folder next to `FilterTheSpire2.dll` (the build copies them).
+- Only filters that have been ported to the GPU are sped up. So far that's the **Act 1 location, Act 1 boss and Act 1 first event**. With no ported filter set, the GPU option just runs the CPU search.
+- On the first GPU search of a session the mod checks the GPU against the game's own code on a few thousand seeds. If anything disagrees (for example after a game patch), or if no usable GPU is found, it uses the CPU search and writes the reason to the game log. The search overlay shows which one is running.
+- `FTS2_GPU` environment variable (optional): `cuda`, `opencl`, `cpu` (ILGPU's CPU emulator, for testing only) or `off`.
+- Code: `FilterTheSpire2.Gpu/` (kernels; no game dependency, tests in `FilterTheSpire2.Gpu.Tests/` run without the game or a GPU) and `FilterTheSpire2/Code/SeedSearcher/GpuSearch/` (the in-game side). The GPU approach is adapted from [StS2-Multiplayer-Seed-Finder](https://github.com/AlejandroGA-GHUB/StS2-Multiplayer-Seed-Finder) (MIT).

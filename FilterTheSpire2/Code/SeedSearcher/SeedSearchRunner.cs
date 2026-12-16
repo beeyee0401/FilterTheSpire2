@@ -2,7 +2,9 @@ using MegaCrit.Sts2.Core.Random;
 
 namespace FilterTheSpire2.Code.SeedSearcher;
 
-public sealed class SeedSearchRunner(SeedSearchRequest request)
+/// <summary>The original CPU-only search: <see cref="SeedSearchRequest.ThreadCount"/> workers each
+/// walking their own stride of random seeds through the full filter chain.</summary>
+public sealed class SeedSearchRunner(SeedSearchRequest request) : ISeedSearchRunner
 {
     private readonly CancellationTokenSource _cts = new();
 
@@ -10,6 +12,8 @@ public sealed class SeedSearchRunner(SeedSearchRequest request)
     private long _totalSeedsExamined;
 
     public SeedSearchResult? Result { get; private set; }
+
+    public string? StatusText => null;
 
     public void Run()
     {

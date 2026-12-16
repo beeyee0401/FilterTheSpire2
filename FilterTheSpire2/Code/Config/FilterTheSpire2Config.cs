@@ -174,6 +174,14 @@ public class FilterTheSpire2Config : SimpleModConfig
     
     [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
     public static RelicOptions ShopRelic { get; set; } = RelicOptions.Any;
+
+    /// <summary>
+    /// Experimental: pre-filter seeds on the GPU before the normal CPU checks. Off by default; when
+    /// off, the original CPU-only search runs exactly as before. See GpuSeedSearchRunner.
+    /// </summary>
+    [ConfigSection("PerformanceSection")]
+    [ConfigHoverTip]
+    public static bool UseGpuAcceleration { get; set; } = false;
     
     public static ColorRect CreateCardDivider() => CreateDividerControl();
 

@@ -41,6 +41,11 @@
         <AdditionalFiles Include="FilterTheSpire2/localization/**/*.json"/> <!-- Used by analyzer -->
     </ItemGroup>
 
+    <!-- Optional GPU accelerator (ILGPU). Only loaded when "Use GPU acceleration" is on. -->
+    <ItemGroup>
+        <ProjectReference Include="..\FilterTheSpire2.Gpu\FilterTheSpire2.Gpu.csproj" />
+    </ItemGroup>
+
     <ItemGroup>
         <Compile Remove="FilterTheSpire2/**"/>
         <EmbeddedResource Remove="FilterTheSpire2/**"/>
@@ -64,6 +69,18 @@
         <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/"/>
         <Copy SourceFiles="$(AssemblyName).json" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/"/>
         <Copy SourceFiles="$(TargetDir)$(TargetName).pdb" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/" />
+    </Target>
+
+    <!--
+      The GPU accelerator and ILGPU have to ship next to the mod's dll (GpuAssemblyResolver finds
+      them there). Taken from the resolved references, so it works in every build configuration.
+    -->
+    <Target Name="CopyGpuToModsFolderOnBuild" AfterTargets="CopyToModsFolderOnBuild">
+        <ItemGroup>
+            <GpuModFiles Include="@(ReferencePath)" Condition="'%(Filename)' == 'FilterTheSpire2.Gpu' Or '%(Filename)' == 'ILGPU'" />
+        </ItemGroup>
+        <Message Text="Copying GPU accelerator (@(GpuModFiles->'%(Filename)%(Extension)')) to mods folder." Importance="high"/>
+        <Copy SourceFiles="@(GpuModFiles)" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/"/>
     </Target>
 
     <Target Name="CopyQuickPck" AfterTargets="PackPck" Condition="Exists('$(PckPackerOutputPath)') And '$(PckPackerSkipped)' != 'true'">

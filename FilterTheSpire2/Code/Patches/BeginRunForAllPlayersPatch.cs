@@ -1,3 +1,4 @@
+using FilterTheSpire2.Code.Config;
 using FilterTheSpire2.Code.Filters;
 using FilterTheSpire2.Code.SeedSearcher;
 using Godot;
@@ -76,10 +77,11 @@ internal class BeginRunForAllPlayersPatch
             AscensionLevel = instance.GameMode == GameMode.Dread ? 
                 AscensionLevel.DoubleBoss : (AscensionLevel)instance.Ascension,
             Filters = filters,
-            ThreadCount = 6
+            ThreadCount = 6,
+            UseGpu = FilterTheSpire2Config.UseGpuAcceleration
         };
 
-        var runner = new SeedSearchRunner(request);
+        var runner = SeedSearchRunnerFactory.Create(request);
 
         var searchTask = Task.Run(() =>
         {
@@ -101,11 +103,14 @@ internal class BeginRunForAllPlayersPatch
             while (!searchTask.IsCompleted && !cts.IsCancellationRequested)
             {
                 var count = runner.TotalSeedsExamined;
+                var mode = runner.StatusText;
 
                 if (statusLabel != null)
                 {
                     Callable.From(() =>
-                        statusLabel.Text = $"Searching for seed...\n{count:N0} examined"
+                        statusLabel.Text = mode == null
+                            ? $"Searching for seed...\n{count:N0} examined"
+                            : $"Searching for seed...\n{count:N0} examined\n[font_size=14]{mode}[/font_size]"
                     ).CallDeferred();
                 }
 
@@ -212,7 +217,7 @@ internal class BeginRunForAllPlayersPatch
     }
 
     private static (CanvasLayer overlay, RichTextLabel statusLabel) BuildOverlay(
-        SeedSearchRunner searcher,
+        ISeedSearchRunner searcher,
         CancellationTokenSource cts,
         SearchUiState uiState)
     {

@@ -453,6 +453,10 @@
   "FILTERTHESPIRE2-RARE_RELIC.title": "First rare relic",
   "FILTERTHESPIRE2-RARE_RELIC.hover.desc": "Treasure chests affect the RNG and may make this incorrect",
   "FILTERTHESPIRE2-SHOP_RELIC.title": "First shop relic",
+
+  "FILTERTHESPIRE2-PERFORMANCE_SECTION.title": "Performance",
+  "FILTERTHESPIRE2-USE_GPU_ACCELERATION.title": "Use GPU acceleration (experimental)",
+  "FILTERTHESPIRE2-USE_GPU_ACCELERATION.hover.desc": "Pre-filters seeds on your graphics card (CUDA or OpenCL) before the normal checks. Results are the same; only filters the GPU supports are sped up (currently the Act 1 location, boss and first event). Falls back to the normal CPU search automatically if no usable GPU is found.",
   
   "FILTERTHESPIRE2-RELIC_OPTIONS.AmethystAubergine": "Amethyst Aubergine",
   "FILTERTHESPIRE2-RELIC_OPTIONS.BagOfMarbles": "Bag of Marbles",

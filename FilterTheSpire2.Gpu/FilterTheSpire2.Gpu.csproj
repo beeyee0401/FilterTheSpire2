@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      Optional GPU accelerator for the in-game seed search.
+
+      Deliberately has NO reference to the game (sts2.dll), Godot or BaseLib, so it can be built
+      and tested anywhere, including on a machine without the game installed. Everything that
+      needs game knowledge (which stream an RNG is named, which act index a location is) is
+      computed by the mod and passed in as plain numbers.
+
+      The mod only ever calls into this assembly when the "Use GPU acceleration" option is on,
+      so a missing ILGPU.dll or a machine without a GPU never affects the normal CPU search.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+        <Optimize>true</Optimize>
+        <RootNamespace>FilterTheSpire2.Gpu</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ILGPU" Version="1.5.3" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="FilterTheSpire2.Gpu.Tests" />
+    </ItemGroup>
+
+</Project>
