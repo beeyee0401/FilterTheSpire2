@@ -21,11 +21,30 @@ public abstract class BaseCardRewardFilter(
     int cardsPerReward = 3,
     PriorRngConsumption? slot1Consumption = null) : IFilter
 {
-    protected int CardsPerReward => cardsPerReward;
-    protected abstract bool IsCharacterRequired { get; }
+    public int CardsPerReward => cardsPerReward;
+    public int CardRewardCount => cardRewardCount;
+    public CardRarityOddsType OddsType => cardRarityOddsType;
+    public IReadOnlyList<CardOptions> RequestedCards { get; } = requestedCards.Where(c => c != CardOptions.Any).ToList();
+
+    /// <summary>Draws on the reward stream before the first card (slot 1's outcome).</summary>
+    public int PriorRewardsSteps => slot1Consumption?.RewardsRngSteps ?? 0;
+
+    /// <summary>Draws on the card-pool stream before the first reward (slot 1's outcome).</summary>
+    public int PriorPoolSteps => slot1Consumption?.NonCombatGenerationRngSteps ?? 0;
+
+    public abstract bool IsCharacterRequired { get; }
     protected abstract Rng GetRewardRng(ulong seed);
     protected abstract Rng? GetCardPoolRng(ulong seed);
     protected abstract List<RewardPool> GetRewardPools(Rng rng);
+
+    /// <summary>
+    /// The pools a reward's cards can come from. Without <see cref="ShufflesPools"/> every card
+    /// comes from the first; with it, each reward shuffles this list on the card-pool stream and
+    /// card <c>j</c> comes from entry <c>j</c>. <see cref="GetRewardPools"/> must agree.
+    /// </summary>
+    public abstract IReadOnlyList<RewardPool> GetCandidatePools();
+
+    public virtual bool ShufflesPools => false;
 
     public virtual bool IsSeedValid(SeedSearchRequest request, string seed)
     {
@@ -129,7 +148,7 @@ public abstract class BaseCardRewardFilter(
             allowedRarities.Contains);
     }
     
-    private static CardRarity GetNextAllowedRarity(CardRarity rarity, Func<CardRarity, bool> isAllowed)
+    internal static CardRarity GetNextAllowedRarity(CardRarity rarity, Func<CardRarity, bool> isAllowed)
     {
         var start = rarity;
         while (!isAllowed(rarity) && rarity != CardRarity.None)

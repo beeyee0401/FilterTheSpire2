@@ -25,6 +25,12 @@ internal static class GpuSearchBackend
     /// <summary>How many random seeds the self-test compares between the device and the game.</summary>
     private const int SelfTestSamples = 4096;
 
+    /// <summary>
+    /// How many random seeds each stage is compared on before a search. More than the self-test:
+    /// some stages (a given card out of a pool of eighty) accept only about one seed in a hundred.
+    /// </summary>
+    private const int ValidationSamples = 16384;
+
     /// <summary>How many GPU survivors may wait for the CPU workers before the GPU pauses.</summary>
     private const int QueueCapacity = 1 << 16;
 
@@ -43,7 +49,7 @@ internal static class GpuSearchBackend
         CancellationToken token,
         out string reason)
     {
-        var build = GpuPlanBuilder.Build(request.Filters);
+        var build = GpuPlanBuilder.Build(request);
         if (!build.Plan.HasActiveStage)
         {
             reason = "no GPU-supported filters set";
@@ -170,15 +176,19 @@ internal static class GpuSearchBackend
     {
         var plan = build.Plan;
         var random = new Random();
-        var runSeeds = new ulong[SelfTestSamples];
+        var seeds = new string[ValidationSamples];
+        var runSeeds = new ulong[ValidationSamples];
         for (var i = 0; i < runSeeds.Length; i++)
         {
-            runSeeds[i] = (ulong)random.NextInt64(long.MinValue, long.MaxValue);
+            var index = (ulong)random.NextInt64(long.MaxValue) % GpuSeedString.SpaceSize;
+            seeds[i] = GpuSeedString.FromIndex(index);
+            runSeeds[i] = GpuSeedString.RunSeed(index); // the self-test has shown this equals the game's
         }
 
         foreach (var check in build.Checks)
         {
-            var expected = runSeeds.Select(check.Cpu).ToArray();
+            var expected = new bool[runSeeds.Length];
+            Parallel.For(0, runSeeds.Length, i => expected[i] = check.Cpu(seeds[i], runSeeds[i]));
             var expectedCount = expected.Count(e => e);
 
             int[] modes = check.UsesShuffle && _shuffleOneDraw == null ? [1, 0]
@@ -199,7 +209,7 @@ internal static class GpuSearchBackend
                     if (expected[i] && !actual[i])
                     {
                         falseRejects++;
-                        firstMismatch ??= $"run seed {runSeeds[i]:X16}: GPU rejects, CPU accepts (shuffle mode {mode})";
+                        firstMismatch ??= $"seed {seeds[i]}: GPU rejects, CPU accepts (shuffle mode {mode})";
                     }
                     else if (!expected[i] && actual[i])
                     {

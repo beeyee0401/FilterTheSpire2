@@ -8,6 +8,8 @@ public class LostCofferPotionSource(int priorConsumptionSteps = 0) : PotionSourc
 {
     public override int Count => 1;
 
+    public override PlayerRngType StreamType => PlayerRngType.Rewards;
+
     protected override Rng GetBaseRng(ulong seed) =>
-        RngHelper.GetPlayerRngType(seed, PlayerRngType.Rewards);
+        RngHelper.GetPlayerRngType(seed, StreamType);
 }

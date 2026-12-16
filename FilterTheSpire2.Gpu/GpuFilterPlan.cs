@@ -50,9 +50,18 @@ public struct GpuFilterPlan
 
     public GpuAncientStage Ancient2;
 
+    // ---- Neow follow-ups (what a Neow relic gives you) --------------------------------------
+
+    /// <summary>Up to five: Neow's Bones can bring two relics plus its curse, a capsule and a potion check.</summary>
+    public GpuPayloadStage Payload1;
+
+    public GpuPayloadStage Payload2;
+    public GpuPayloadStage Payload3;
+    public GpuPayloadStage Payload4;
+    public GpuPayloadStage Payload5;
+
     /// <summary>Whether any stage is active, i.e. whether the GPU can reject anything at all.</summary>
-    public readonly bool HasActiveStage =>
-        Act1Active != 0 || Neow.Active != 0 || Ancient1.Kind != 0 || Ancient2.Kind != 0;
+    public readonly bool HasActiveStage => Enum.GetValues<GpuStageId>().Any(IsActive);
 
     public readonly bool IsActive(GpuStageId stage) => stage switch
     {
@@ -60,8 +69,30 @@ public struct GpuFilterPlan
         GpuStageId.Neow => Neow.Active != 0,
         GpuStageId.Ancient1 => Ancient1.Kind != 0,
         GpuStageId.Ancient2 => Ancient2.Kind != 0,
+        GpuStageId.Payload1 => Payload1.Kind != 0,
+        GpuStageId.Payload2 => Payload2.Kind != 0,
+        GpuStageId.Payload3 => Payload3.Kind != 0,
+        GpuStageId.Payload4 => Payload4.Kind != 0,
+        GpuStageId.Payload5 => Payload5.Kind != 0,
         _ => false
     };
+
+    /// <summary>A copy with <paramref name="stage"/> set to <paramref name="payload"/>.</summary>
+    public readonly GpuFilterPlan WithPayload(GpuStageId stage, GpuPayloadStage payload)
+    {
+        var p = this;
+        switch (stage)
+        {
+            case GpuStageId.Payload1: p.Payload1 = payload; break;
+            case GpuStageId.Payload2: p.Payload2 = payload; break;
+            case GpuStageId.Payload3: p.Payload3 = payload; break;
+            case GpuStageId.Payload4: p.Payload4 = payload; break;
+            case GpuStageId.Payload5: p.Payload5 = payload; break;
+            default: throw new ArgumentOutOfRangeException(nameof(stage));
+        }
+
+        return p;
+    }
 
     /// <summary>A copy with <paramref name="stage"/> switched off.</summary>
     public readonly GpuFilterPlan Without(GpuStageId stage)
@@ -73,6 +104,11 @@ public struct GpuFilterPlan
             case GpuStageId.Neow: p.Neow.Active = 0; break;
             case GpuStageId.Ancient1: p.Ancient1.Kind = 0; break;
             case GpuStageId.Ancient2: p.Ancient2.Kind = 0; break;
+            case GpuStageId.Payload1: p.Payload1.Kind = 0; break;
+            case GpuStageId.Payload2: p.Payload2.Kind = 0; break;
+            case GpuStageId.Payload3: p.Payload3.Kind = 0; break;
+            case GpuStageId.Payload4: p.Payload4.Kind = 0; break;
+            case GpuStageId.Payload5: p.Payload5.Kind = 0; break;
         }
 
         return p;
@@ -97,6 +133,11 @@ public enum GpuStageId
     Neow,
     Ancient1,
     Ancient2,
+    Payload1,
+    Payload2,
+    Payload3,
+    Payload4,
+    Payload5,
 }
 
 /// <summary>
@@ -220,6 +261,13 @@ public static class GpuFilterStages
         if (p.Ancient1.Kind != 0 && !AncientOffers(runSeed, p.Ancient1, p.ShuffleOneDraw)) return false;
         if (p.Ancient2.Kind != 0 && !AncientOffers(runSeed, p.Ancient2, p.ShuffleOneDraw)) return false;
         if (p.Neow.Active != 0 && !NeowOffers(runSeed, p.Neow, p.ShuffleOneDraw, table)) return false;
+
+        // Payloads last: they cost the most draws.
+        if (p.Payload1.Kind != 0 && !GpuPayloadStages.Accepts(runSeed, p.Payload1, p.ShuffleOneDraw, table)) return false;
+        if (p.Payload2.Kind != 0 && !GpuPayloadStages.Accepts(runSeed, p.Payload2, p.ShuffleOneDraw, table)) return false;
+        if (p.Payload3.Kind != 0 && !GpuPayloadStages.Accepts(runSeed, p.Payload3, p.ShuffleOneDraw, table)) return false;
+        if (p.Payload4.Kind != 0 && !GpuPayloadStages.Accepts(runSeed, p.Payload4, p.ShuffleOneDraw, table)) return false;
+        if (p.Payload5.Kind != 0 && !GpuPayloadStages.Accepts(runSeed, p.Payload5, p.ShuffleOneDraw, table)) return false;
 
         return true;
     }

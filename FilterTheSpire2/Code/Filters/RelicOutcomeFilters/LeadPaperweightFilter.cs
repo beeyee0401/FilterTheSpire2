@@ -21,7 +21,8 @@ public class LeadPaperweightFilter(List<CardOptions> cardOptions, PriorRngConsum
         return new RewardPool(cards, cards.Select(c => c.Rarity).ToHashSet());
     }
 
-    protected override bool IsCharacterRequired => false;
+    public override bool IsCharacterRequired => false;
+    public override IReadOnlyList<RewardPool> GetCandidatePools() => [ColorlessPool];
     protected override Rng GetRewardRng(ulong seed) => RngHelper.GetPlayerRngType(seed, PlayerRngType.Rewards);
     protected override Rng? GetCardPoolRng(ulong seed) => null;
     protected override List<RewardPool> GetRewardPools(Rng rng)

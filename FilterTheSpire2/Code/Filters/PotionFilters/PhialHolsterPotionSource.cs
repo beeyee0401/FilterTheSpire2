@@ -8,6 +8,8 @@ public class PhialHolsterPotionSource(int priorConsumptionSteps = 0) : PotionSou
 {
     public override int Count => 2;
 
+    public override PlayerRngType StreamType => PlayerRngType.NonCombatGeneration;
+
     protected override Rng GetBaseRng(ulong seed) =>
-        RngHelper.GetPlayerRngType(seed, PlayerRngType.NonCombatGeneration);
+        RngHelper.GetPlayerRngType(seed, StreamType);
 }

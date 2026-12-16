@@ -18,14 +18,26 @@ public class LostCofferFilter(
         slot1Consumption: slot1Consumption)
 {
     private readonly PriorRngConsumption? _slot1Consumption = slot1Consumption;
-    protected override bool IsCharacterRequired => true;
+    public override bool IsCharacterRequired => true;
+    public PotionOptions PotionOption => potionOption;
+
+    /// <summary>The potion's source, fast-forwarded past slot 1's outcome and the cards.</summary>
+    public LostCofferPotionSource PotionSource =>
+        new((_slot1Consumption ?? PriorRngConsumption.None).RewardsRngSteps);
+
+    public override IReadOnlyList<RewardPool> GetCandidatePools() => [CharacterPool()];
+
+    private static RewardPool CharacterPool()
+    {
+        var character = FilterTheSpire2Config.Character;
+        return new RewardPool(CardRules.EntireCardPools[character], CardRules.EntireCardPoolRarities[character]);
+    }
     protected override Rng GetRewardRng(ulong seed) => RngHelper.GetPlayerRngType(seed, PlayerRngType.Rewards);
     protected override Rng? GetCardPoolRng(ulong seed) => null;
     
     protected override List<RewardPool> GetRewardPools(Rng rng)
     {
-        var character = FilterTheSpire2Config.Character;
-        var pool = new RewardPool(CardRules.EntireCardPools[character], CardRules.EntireCardPoolRarities[character]);
+        var pool = CharacterPool();
 
         var pools = new List<RewardPool>(CardsPerReward);
         for (var i = 0; i < CardsPerReward; i++)
@@ -35,22 +47,21 @@ public class LostCofferFilter(
         return pools;
     }
     
-    public override bool IsSeedValid(SeedSearchRequest request, string seed)
-    {
-        if (!base.IsSeedValid(request, seed))
-        {
-            return false;
-        }
+    public override bool IsSeedValid(SeedSearchRequest request, string seed) =>
+        CardsMatch(request, seed) && PotionMatches(seed);
 
+    /// <summary>The card half of the filter on its own.</summary>
+    public bool CardsMatch(SeedSearchRequest request, string seed) => base.IsSeedValid(request, seed);
+
+    /// <summary>The potion half of the filter on its own.</summary>
+    public bool PotionMatches(string seed)
+    {
         if (potionOption == PotionOptions.Any)
         {
             return true;
         }
 
-        var priorRewardsConsumption = (_slot1Consumption ?? PriorRngConsumption.None).RewardsRngSteps;
-        var generated = PotionRewardSimulator.Generate(
-            seed,
-            new LostCofferPotionSource(priorRewardsConsumption));
+        var generated = PotionRewardSimulator.Generate(seed, PotionSource);
 
         return generated[0] == potionOption;
     }

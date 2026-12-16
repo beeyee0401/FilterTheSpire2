@@ -123,6 +123,66 @@ public struct GpuRandom
         return pos;
     }
 
+    /// <summary>
+    /// <see cref="FollowShuffle"/> for up to three entries of the same list at once (pass -1 for an
+    /// unused one; -1 never moves).
+    /// </summary>
+    public void FollowShuffle3(int length, ref int a, ref int b, ref int c, int oneDraw)
+    {
+        if (oneDraw != 0)
+        {
+            var swaps = new GpuRandom(NextULong());
+            swaps.FollowSwaps3(length, ref a, ref b, ref c);
+            return;
+        }
+
+        FollowSwaps3(length, ref a, ref b, ref c);
+    }
+
+    private void FollowSwaps3(int length, ref int a, ref int b, ref int c)
+    {
+        for (int n = length - 1; n >= 1; n--)
+        {
+            int k = NextInt(n + 1);
+            if (a == k) a = n; else if (a == n) a = k;
+            if (b == k) b = n; else if (b == n) b = k;
+            if (c == k) c = n; else if (c == n) c = k;
+        }
+    }
+
+    /// <summary>
+    /// Really shuffles a short list of indices 0..<paramref name="length"/>-1 (at most 16), packed
+    /// four bits per entry, for when the question is "what lands at the front" rather than "where
+    /// does this entry go". Entry <c>i</c> of the result is <c>(packed &gt;&gt; 4i) &amp; 0xF</c>.
+    /// </summary>
+    public ulong ShufflePacked(int length, int oneDraw)
+    {
+        ulong packed = 0;
+        for (int i = 0; i < length; i++) packed |= (ulong)i << (4 * i);
+
+        if (oneDraw != 0)
+        {
+            var swaps = new GpuRandom(NextULong());
+            return swaps.SwapPacked(packed, length);
+        }
+
+        return SwapPacked(packed, length);
+    }
+
+    private ulong SwapPacked(ulong packed, int length)
+    {
+        for (int n = length - 1; n >= 1; n--)
+        {
+            int k = NextInt(n + 1);
+            ulong vn = (packed >> (4 * n)) & 0xF;
+            ulong vk = (packed >> (4 * k)) & 0xF;
+            packed &= ~((0xFUL << (4 * n)) | (0xFUL << (4 * k)));
+            packed |= (vk << (4 * n)) | (vn << (4 * k));
+        }
+
+        return packed;
+    }
+
     /// <summary>Advances this stream exactly as a shuffle of <paramref name="length"/> would.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void BurnShuffle(int length, int oneDraw)

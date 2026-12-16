@@ -5,6 +5,7 @@ using FilterTheSpire2.Code.Config;
 using FilterTheSpire2.Code.Filters.RelicOutcomeFilters;
 using FilterTheSpire2.Code.Helpers;
 using FilterTheSpire2.Code.SeedSearcher;
+using MegaCrit.Sts2.Core.Entities.Rngs;
 using MegaCrit.Sts2.Core.Random;
 
 namespace FilterTheSpire2.Code.Filters;
@@ -14,8 +15,23 @@ public abstract class BaseCardTransformFilter(
     int transformCount,
     PriorRngConsumption? slot1Consumption = null) : IFilter
 {
-    protected abstract Rng GetTransformRng(ulong seed);
-    protected abstract ImmutableArray<CardOptions> GetCardPool();
+    /// <summary>The player stream the picks are rolled on.</summary>
+    public abstract PlayerRngType StreamType { get; }
+
+    /// <summary>The pool the picks come from (depends on the configured character).</summary>
+    public abstract ImmutableArray<CardOptions> GetCardPool();
+
+    /// <summary>How far slot 1's outcome has advanced this filter's stream.</summary>
+    protected abstract int GetPriorSteps(PriorRngConsumption consumption);
+
+    public IReadOnlyList<CardOptions> RequestedCards { get; } = cardOptions.Where(c => c != CardOptions.Any).ToList();
+
+    public int TransformCount => transformCount;
+
+    /// <summary>Draws on <see cref="StreamType"/> before the first pick.</summary>
+    public int PriorSteps => slot1Consumption == null ? 0 : GetPriorSteps(slot1Consumption);
+
+    private Rng GetTransformRng(ulong seed) => RngHelper.GetPlayerRngType(seed, StreamType);
 
     public bool IsSeedValid(SeedSearchRequest request, string seed)
     {
@@ -63,9 +79,6 @@ public abstract class BaseCardTransformFilter(
         return remaining.Count == 0;
     }
 
-    protected virtual void FastForward(Rng rng, PriorRngConsumption consumption)
-    {
-        // Subclasses override to fast-forward the specific stream this filter uses.
-        // Default: no-op (streams that this filter doesn't need fast forwarding).
-    }
+    private void FastForward(Rng rng, PriorRngConsumption consumption) =>
+        rng.FastForwardCounter(GetPriorSteps(consumption));
 }

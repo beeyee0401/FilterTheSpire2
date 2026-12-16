@@ -30,10 +30,18 @@ public class KaleidoscopeFilter : BaseCardRewardFilter
         _charListFiltered = charListSorted.Except([FilterTheSpire2Config.Character]).ToList();
     }
 
-    protected override bool IsCharacterRequired => true;
+    public override bool IsCharacterRequired => true;
     protected override Rng GetRewardRng(ulong seed) => RngHelper.GetPlayerRngType(seed, PlayerRngType.Rewards);
     protected override Rng GetCardPoolRng(ulong seed) => RngHelper.GetPlayerRngType(seed, PlayerRngType.NonCombatGeneration);
     
+    public override bool ShufflesPools => true;
+
+    public override IReadOnlyList<RewardPool> GetCandidatePools() =>
+        _charListFiltered.Select(PoolOf).ToList();
+
+    private static RewardPool PoolOf(CharacterOptions character) =>
+        new(CardRules.EntireCardPools[character], CardRules.EntireCardPoolRarities[character]);
+
     protected override List<RewardPool> GetRewardPools(Rng rng)
     {
         var charList = _charListFiltered.ToList(); // small (5 chars) shuffle-target copy
@@ -43,7 +51,7 @@ public class KaleidoscopeFilter : BaseCardRewardFilter
         for (var i = 0; i < CardsPerReward; i++)
         {
             var character = charList[i];
-            pools.Add(new RewardPool(CardRules.EntireCardPools[character], CardRules.EntireCardPoolRarities[character]));
+            pools.Add(PoolOf(character));
         }
         return pools;
     }

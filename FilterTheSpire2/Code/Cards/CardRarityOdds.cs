@@ -65,21 +65,34 @@ public class CardRarityOdds(Rng rng, float initialOffset = -0.05f)
         AscensionLevel ascensionLevel,
         CardRarityOddsType type)
     {
-        var rareOdds = GetBaseOdds(ascensionLevel, type, CardRarity.Rare);
-        var uncommonOdds = GetBaseOdds(ascensionLevel, type, CardRarity.Uncommon);
+        var (rareBelow, uncommonBelow) = BaseThresholds(ascensionLevel, type);
         var roll = rng.NextFloat();
 
-        if (roll < rareOdds)
+        if (roll < rareBelow)
         {
             return CardRarity.Rare;
         }
 
-        return roll < rareOdds + uncommonOdds
+        return roll < uncommonBelow
             ? CardRarity.Uncommon
             : CardRarity.Common;
     }
 
-    private float GetBaseOdds(AscensionLevel ascensionLevel, CardRarityOddsType type, CardRarity rarity)
+    /// <summary>
+    /// <see cref="RollWithBaseOdds"/>'s cut-offs: a roll below the first is rare, below the second
+    /// uncommon. The second is summed in float, as the roll compares against it.
+    /// </summary>
+    public static (float RareBelow, float UncommonBelow) BaseThresholds(
+        AscensionLevel ascensionLevel,
+        CardRarityOddsType type)
+    {
+        var rareOdds = GetBaseOdds(ascensionLevel, type, CardRarity.Rare);
+        var uncommonOdds = GetBaseOdds(ascensionLevel, type, CardRarity.Uncommon);
+        float uncommonBelow = rareOdds + uncommonOdds;
+        return (rareOdds, uncommonBelow);
+    }
+
+    private static float GetBaseOdds(AscensionLevel ascensionLevel, CardRarityOddsType type, CardRarity rarity)
     {
         return type switch
         {

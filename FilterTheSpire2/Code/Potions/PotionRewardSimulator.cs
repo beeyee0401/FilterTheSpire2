@@ -6,6 +6,12 @@ namespace FilterTheSpire2.Code.Potions;
 
 public static class PotionRewardSimulator
 {
+    /// <summary>A roll at or below this is a rare potion.</summary>
+    public const double RareAtMost = 0.10000000149011612;
+
+    /// <summary>Otherwise, a roll at or below this is an uncommon potion.</summary>
+    public const double UncommonAtMost = 0.3499999940395355;
+
     public static IReadOnlyList<PotionOptions> Generate(string seed, PotionSource source)
     {
         var rng = source.GetRng(RngHelper.GetSeedHash(seed));
@@ -16,8 +22,8 @@ public static class PotionRewardSimulator
         {
             var roll = rng.NextFloat();
             var rarity =
-                roll <= 0.10000000149011612 ? PotionRarity.Rare :
-                roll <= 0.3499999940395355 ? PotionRarity.Uncommon :
+                roll <= RareAtMost ? PotionRarity.Rare :
+                roll <= UncommonAtMost ? PotionRarity.Uncommon :
                 PotionRarity.Common;
 
             var candidates = pool.Where(p => p.Rarity == rarity).ToList();

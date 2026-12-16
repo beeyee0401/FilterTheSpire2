@@ -13,6 +13,10 @@ public class NeowsBonesFilter(
     CardOptions? curse,
     bool requireSequenceForTwoOptions = false) : IFilter
 {
+    public ImmutableArray<NeowOptions> RequestedOptions => neowOptions;
+    public CardOptions? Curse => curse;
+    public bool RequireSequenceForTwoOptions => requireSequenceForTwoOptions;
+
     public bool IsSeedValid(SeedSearchRequest request, string seed)
     {
         var requested = neowOptions.Distinct().ToArray();

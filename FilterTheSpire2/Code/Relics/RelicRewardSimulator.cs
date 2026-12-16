@@ -8,14 +8,29 @@ namespace FilterTheSpire2.Code.Relics;
 
 public static class RelicRewardSimulator
 {
+    /// <summary>A roll below this is a common relic.</summary>
+    public const float CommonBelow = 0.5f;
+
+    /// <summary>Otherwise, a roll below this is an uncommon relic; else rare.</summary>
+    public const float UncommonBelow = 0.83f;
+
+    /// <summary>The up-front stream counter each rarity's pool is shuffled at.</summary>
+    public static int PoolCounter(RelicRarity rarity) => rarity switch
+    {
+        RelicRarity.Common => RngHelper.RngCounters.CommonRelicPoolCounter,
+        RelicRarity.Uncommon => RngHelper.RngCounters.UncommonRelicPoolCounter,
+        RelicRarity.Rare => RngHelper.RngCounters.RareRelicPoolCounter,
+        _ => throw new ArgumentOutOfRangeException(nameof(rarity)),
+    };
+
     // Logic in RelicGrabBag.Populate
     public static Dictionary<RelicRarity, List<RelicOptions>> BuildFrontPullPools(ulong seed)
     {
         return new Dictionary<RelicRarity, List<RelicOptions>>
         {
-            [RelicRarity.Common] = BuildShuffledPool(seed, RelicRarity.Common, RngHelper.RngCounters.CommonRelicPoolCounter),
-            [RelicRarity.Uncommon] = BuildShuffledPool(seed, RelicRarity.Uncommon, RngHelper.RngCounters.UncommonRelicPoolCounter),
-            [RelicRarity.Rare] = BuildShuffledPool(seed, RelicRarity.Rare, RngHelper.RngCounters.RareRelicPoolCounter),
+            [RelicRarity.Common] = BuildShuffledPool(seed, RelicRarity.Common, PoolCounter(RelicRarity.Common)),
+            [RelicRarity.Uncommon] = BuildShuffledPool(seed, RelicRarity.Uncommon, PoolCounter(RelicRarity.Uncommon)),
+            [RelicRarity.Rare] = BuildShuffledPool(seed, RelicRarity.Rare, PoolCounter(RelicRarity.Rare)),
         };
     }
 
@@ -40,9 +55,9 @@ public static class RelicRewardSimulator
     {
         var roll = rng.NextFloat();
 
-        return roll < 0.5f
+        return roll < CommonBelow
             ? RelicRarity.Common
-            : roll < 0.83f
+            : roll < UncommonBelow
                 ? RelicRarity.Uncommon
                 : RelicRarity.Rare;
     }

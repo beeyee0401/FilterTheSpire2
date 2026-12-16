@@ -20,8 +20,8 @@ internal sealed class GpuStageCheck
 
     public required string Name { get; init; }
 
-    /// <summary>The CPU filter's verdict for a run seed (the seed hash the filters work from).</summary>
-    public required Func<ulong, bool> Cpu { get; init; }
+    /// <summary>The CPU filter's verdict for a seed: its string, and its run seed (the hash the filters work from).</summary>
+    public required Func<string, ulong, bool> Cpu { get; init; }
 
     /// <summary>Whether the stage depends on how the game shuffles lists.</summary>
     public required bool UsesShuffle { get; init; }
@@ -47,8 +47,9 @@ internal static class GpuPlanBuilder
     /// </summary>
     public static ulong ActSelectionNameHash { get; } = StringHelper.GetDeterministicHashCode("act_selection");
 
-    public static GpuPlanBuild Build(IReadOnlyList<IFilter> filters)
+    public static GpuPlanBuild Build(SeedSearchRequest request)
     {
+        var filters = request.Filters;
         var plan = new GpuFilterPlan
         {
             ShuffleOneDraw = 1,
@@ -59,6 +60,7 @@ internal static class GpuPlanBuilder
 
         AddAct1Stage(filters, ref plan);
         AddAncientStages(filters, ref plan, table, checks);
+        GpuPayloadPlanBuilder.AddPayloadStages(request, ref plan, table, checks);
 
         return new GpuPlanBuild(plan, table.ToArray(), checks);
     }
@@ -177,7 +179,7 @@ internal static class GpuPlanBuilder
                 {
                     Stage = GpuStageId.Neow,
                     Name = name,
-                    Cpu = seed => cpu.CheckOptions(seed, option),
+                    Cpu = (_, runSeed) => cpu.CheckOptions(runSeed, option),
                     UsesShuffle = true,
                 });
                 continue;
@@ -201,7 +203,7 @@ internal static class GpuPlanBuilder
             {
                 Stage = nextAncientSlot,
                 Name = name,
-                Cpu = seed => cpu.CheckOptions(seed, option),
+                Cpu = (_, runSeed) => cpu.CheckOptions(runSeed, option),
                 UsesShuffle = usesShuffle,
             });
             nextAncientSlot++;
@@ -277,7 +279,7 @@ internal static class GpuPlanBuilder
     }
 
     /// <summary>The game's hash of a stream name, as <c>RngHelper.GetEventRng</c> adds it to the seed.</summary>
-    private static ulong Hash(string id) => StringHelper.GetDeterministicHashCode(id);
+    internal static ulong Hash(string id) => StringHelper.GetDeterministicHashCode(id);
 
     private static int[] Ints<T>(IEnumerable<T> values) where T : Enum =>
         values.Select(v => Convert.ToInt32(v)).ToArray();

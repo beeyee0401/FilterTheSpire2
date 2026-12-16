@@ -12,6 +12,10 @@ public class CapsuleRelicFilter(
 {
     private PriorRngConsumption? _rngConsumption = rngConsumption;
 
+    public IReadOnlyList<RelicOptions> RelicsToMatch => relicsToMatch;
+    public int GeneratedRelicCount => generatedRelicCount;
+    public int PriorRewardsSteps => (rngConsumption ?? PriorRngConsumption.None).RewardsRngSteps;
+
     public bool IsSeedValid(SeedSearchRequest request, string seed)
     {
         _rngConsumption ??= PriorRngConsumption.None;

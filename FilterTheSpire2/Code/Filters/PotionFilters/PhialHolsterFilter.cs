@@ -7,6 +7,10 @@ public class PhialHolsterFilter(
     List<PotionOptions> potionsToMatch,
     int priorConsumptionSteps = 0) : IFilter
 {
+    public IReadOnlyList<PotionOptions> PotionsToMatch => potionsToMatch;
+
+    public PotionSource PotionSource => new PhialHolsterPotionSource(priorConsumptionSteps);
+
     public bool IsSeedValid(SeedSearchRequest request, string seed)
     {
         if (potionsToMatch.Count == 0)
@@ -16,7 +20,7 @@ public class PhialHolsterFilter(
 
         var generatedPotions = PotionRewardSimulator.Generate(
             seed,
-            new PhialHolsterPotionSource(priorConsumptionSteps));
+            PotionSource);
 
         return potionsToMatch.All(generatedPotions.Contains);
     }
