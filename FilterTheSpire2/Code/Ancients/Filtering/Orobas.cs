@@ -34,11 +34,53 @@ public class Orobas : AbstractAncient
         OrobasOptions.SandCastle
     ];
 
+    /// <summary>List 3 with both of its conditions met.</summary>
     public static readonly ImmutableArray<OrobasOptions> List3 =
     [
         OrobasOptions.TouchOfOrobas,
         OrobasOptions.ArchaicTooth,
     ];
+
+    /// <summary>
+    /// Stands in for the game's "locked" option, offered in list 3's place when neither of its
+    /// relics is available. It is no relic, so it never matches a wanted one.
+    /// </summary>
+    public const OrobasOptions LockedList3Option = OrobasOptions.Any;
+
+    /// <summary>
+    /// List 3 as the game builds it: Touch of Orobas while the player has their starter relic,
+    /// Archaic Tooth while their transcendence starter card is in the deck, else the locked option.
+    /// </summary>
+    public static ImmutableArray<OrobasOptions> BuildList3(ConditionScenario scenario)
+    {
+        var list = ImmutableArray.CreateBuilder<OrobasOptions>();
+        if (scenario.IsMet(AncientCondition.TouchOfOrobas)) list.Add(OrobasOptions.TouchOfOrobas);
+        if (scenario.IsMet(AncientCondition.ArchaicTooth)) list.Add(OrobasOptions.ArchaicTooth);
+        if (list.Count == 0) list.Add(LockedList3Option);
+        return list.ToImmutable();
+    }
+
+    /// <summary>
+    /// The versions of list 3 to check for <paramref name="wanted"/>; it must be offered with every
+    /// one. Only list 3 has conditions, and it is picked from last, so for a relic in lists 1 or 2
+    /// one version is enough. Shared with the GPU search.
+    /// </summary>
+    public static IReadOnlyList<ImmutableArray<OrobasOptions>> GetList3Variants(
+        AncientConditionSettings conditions, OrobasOptions wanted)
+    {
+        if (!List3.Contains(wanted))
+        {
+            return [List3];
+        }
+
+        AncientCondition own = wanted == OrobasOptions.TouchOfOrobas
+            ? AncientCondition.TouchOfOrobas
+            : AncientCondition.ArchaicTooth;
+
+        return conditions.Scenarios([AncientCondition.TouchOfOrobas, AncientCondition.ArchaicTooth], own)
+            .Select(BuildList3)
+            .ToList();
+    }
 
     public Orobas()
     {
@@ -68,6 +110,19 @@ public class Orobas : AbstractAncient
             return true;
         }
 
+        foreach (var list3 in GetList3Variants(Conditions, relic))
+        {
+            if (!Offers(seed, relic, list3))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool Offers(ulong seed, OrobasOptions relic, ImmutableArray<OrobasOptions> list3)
+    {
         var rng = RngHelper.GetEventRng(seed, Id!);
         CharacterOptions? seaGlassChar = null;
         if (ChecksSeaGlassCharacter)
@@ -89,7 +144,7 @@ public class Orobas : AbstractAncient
         {
             list1,
             List2.ToList(),
-            List3.ToList()
+            list3.ToList()
         };
 
         foreach (var optionList in optionLists)

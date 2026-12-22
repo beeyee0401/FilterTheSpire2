@@ -9,8 +9,8 @@ public class Tanx : AbstractAncient
 {
     public const string AncientId = "TANX";
 
-    /// <summary>Shuffled, first <see cref="OptionsOffered"/> offered. Shared with the GPU search.</summary>
-    public static readonly ImmutableArray<TanxOptions> Options =
+    /// <summary>The pool before the conditional relic, in the game's order.</summary>
+    public static readonly ImmutableArray<TanxOptions> BaseOptions =
     [
         TanxOptions.Claws,
         TanxOptions.Crossbow,
@@ -20,9 +20,14 @@ public class Tanx : AbstractAncient
         TanxOptions.SpikedGauntlets,
         TanxOptions.TanxsWhistle,
         TanxOptions.ThrowingAxe,
-        TanxOptions.WarHammer,
-        TanxOptions.TriBoomerang
+        TanxOptions.WarHammer
     ];
+
+    /// <summary>Appended to the pool only when <see cref="AncientCondition.TriBoomerang"/> holds (at least 3 attacks can take Instinct).</summary>
+    public const TanxOptions ConditionalOption = TanxOptions.TriBoomerang;
+
+    /// <summary>The full pool, condition met. Shuffled, first <see cref="OptionsOffered"/> offered. Shared with the GPU search.</summary>
+    public static readonly ImmutableArray<TanxOptions> Options = BaseOptions.Add(ConditionalOption);
 
     public const int OptionsOffered = 3;
 
@@ -31,17 +36,29 @@ public class Tanx : AbstractAncient
         Id = AncientId;
     }
 
+    /// <summary>The pools to check for <paramref name="wanted"/>; it must be offered from every one. Shared with the GPU search.</summary>
+    public static IReadOnlyList<ImmutableArray<TanxOptions>> GetOptionVariants(AncientConditionSettings conditions, TanxOptions wanted) =>
+        OptionVariants.ForSinglePool(conditions, AncientCondition.TriBoomerang, ConditionalOption, BaseOptions, wanted);
+
     public override bool CheckOptions(ulong seed, Enum? relicOption)
     {
         if (relicOption is not TanxOptions relic)
         {
             return true;
         }
-        var rng = RngHelper.GetEventRng(seed, Id!);
-        var list = Options.ToList();
 
-        list.UnstableShuffle(rng);
-        var options = list.Take(OptionsOffered);
-        return options.Contains(relic);
+        foreach (var variant in GetOptionVariants(Conditions, relic))
+        {
+            var rng = RngHelper.GetEventRng(seed, Id!);
+            var list = variant.ToList();
+
+            list.UnstableShuffle(rng);
+            if (!list.Take(OptionsOffered).Contains(relic))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

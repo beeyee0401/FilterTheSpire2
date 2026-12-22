@@ -9,8 +9,8 @@ public class Nonupeipe : AbstractAncient
 {
     public const string AncientId = "NONUPEIPE";
 
-    /// <summary>Shuffled, first <see cref="OptionsOffered"/> offered. Shared with the GPU search.</summary>
-    public static readonly ImmutableArray<NonupeipeOptions> Options =
+    /// <summary>The pool before the conditional relic, in the game's order.</summary>
+    public static readonly ImmutableArray<NonupeipeOptions> BaseOptions =
     [
         NonupeipeOptions.BlessedAntler,
         NonupeipeOptions.BrilliantScarf,
@@ -20,9 +20,14 @@ public class Nonupeipe : AbstractAncient
         NonupeipeOptions.Glitter,
         NonupeipeOptions.JewelryBox,
         NonupeipeOptions.LoomingFruit,
-        NonupeipeOptions.SignetRing,
-        NonupeipeOptions.BeautifulBracelet
+        NonupeipeOptions.SignetRing
     ];
+
+    /// <summary>Appended to the pool only when <see cref="AncientCondition.BeautifulBracelet"/> holds (at least 4 cards can take Swift).</summary>
+    public const NonupeipeOptions ConditionalOption = NonupeipeOptions.BeautifulBracelet;
+
+    /// <summary>The full pool, condition met. Shuffled, first <see cref="OptionsOffered"/> offered. Shared with the GPU search.</summary>
+    public static readonly ImmutableArray<NonupeipeOptions> Options = BaseOptions.Add(ConditionalOption);
 
     public const int OptionsOffered = 3;
 
@@ -31,6 +36,10 @@ public class Nonupeipe : AbstractAncient
         Id = AncientId;
     }
 
+    /// <summary>The pools to check for <paramref name="wanted"/>; it must be offered from every one. Shared with the GPU search.</summary>
+    public static IReadOnlyList<ImmutableArray<NonupeipeOptions>> GetOptionVariants(AncientConditionSettings conditions, NonupeipeOptions wanted) =>
+        OptionVariants.ForSinglePool(conditions, AncientCondition.BeautifulBracelet, ConditionalOption, BaseOptions, wanted);
+
     public override bool CheckOptions(ulong seed, Enum? relicOption)
     {
         if (relicOption is not NonupeipeOptions relic)
@@ -38,11 +47,18 @@ public class Nonupeipe : AbstractAncient
             return true;
         }
 
-        var rng = RngHelper.GetEventRng(seed, Id!);
-        var list = Options.ToList();
+        foreach (var variant in GetOptionVariants(Conditions, relic))
+        {
+            var rng = RngHelper.GetEventRng(seed, Id!);
+            var list = variant.ToList();
 
-        list.UnstableShuffle(rng);
-        var options = list.Take(OptionsOffered);
-        return options.Contains(relic);
+            list.UnstableShuffle(rng);
+            if (!list.Take(OptionsOffered).Contains(relic))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

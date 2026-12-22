@@ -122,7 +122,8 @@ public static class FilterManager
                 ? FilterTheSpire2Config.Act2Ancient
                 : FilterTheSpire2Config.Act3Ancient,
             isAnyVal ? null : configVal,
-            actNum));
+            actNum,
+            FilterTheSpire2Config.GetAncientConditionSettings()));
     }
 
     private static void AddGenericRelicFilters(List<IFilter> filters)

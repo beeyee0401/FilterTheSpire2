@@ -14,7 +14,7 @@ namespace FilterTheSpire2.Code.SeedSearcher.GpuSearch;
 /// One GPU stage together with the CPU code it mirrors, so the search can check the two agree
 /// before trusting the stage (see GpuSearchBackend.ValidatePlan).
 /// </summary>
-internal sealed class GpuStageCheck
+public sealed class GpuStageCheck
 {
     public required GpuStageId Stage { get; init; }
 
@@ -27,7 +27,7 @@ internal sealed class GpuStageCheck
     public required bool UsesShuffle { get; init; }
 }
 
-internal sealed record GpuPlanBuild(GpuFilterPlan Plan, int[] Table, IReadOnlyList<GpuStageCheck> Checks);
+public sealed record GpuPlanBuild(GpuFilterPlan Plan, int[] Table, IReadOnlyList<GpuStageCheck> Checks);
 
 /// <summary>
 /// Turns the search's active filters into a <see cref="GpuFilterPlan"/>. This is the only place
@@ -38,7 +38,7 @@ internal sealed record GpuPlanBuild(GpuFilterPlan Plan, int[] Table, IReadOnlyLi
 /// accept a seed, because the CPU re-checks everything the GPU lets through, but nothing re-checks
 /// what the GPU rejects.
 /// </summary>
-internal static class GpuPlanBuilder
+public static class GpuPlanBuilder
 {
     /// <summary>
     /// The game's hash of the act-selection stream name, i.e. what <c>new Rng(seed, "act_selection")</c>
@@ -164,7 +164,7 @@ internal static class GpuPlanBuilder
             }
 
             var option = filter.RelicOption;
-            var cpu = AncientFactory.GetAncient(ancient, filter.ActNum);
+            var cpu = AncientFactory.GetAncient(ancient, filter.ActNum, filter.Conditions);
             var name = $"{ancient} offers {option}";
 
             if (ancient == Ancient.Neow)
@@ -190,7 +190,7 @@ internal static class GpuPlanBuilder
                 continue; // only two slots; the CPU still applies any further filter
             }
 
-            var stage = BuildAncient(ancient, option, filter.ActNum, out var usesShuffle);
+            var stage = BuildAncient(ancient, option, filter.ActNum, filter.Conditions, out var usesShuffle);
             if (stage == null)
             {
                 continue;
@@ -226,17 +226,24 @@ internal static class GpuPlanBuilder
     /// The stage for an Act 2 / Act 3 ancient, or null when the option doesn't belong to that
     /// ancient (the CPU filter then accepts every seed, so the GPU must too).
     /// </summary>
-    private static GpuAncientStage? BuildAncient(Ancient ancient, Enum option, int actNum, out bool usesShuffle)
+    /// <remarks>
+    /// The conditional relics' pool versions come from the CPU ancients themselves
+    /// (<c>GetOptionVariants</c>), so both sides check the same versions.
+    /// </remarks>
+    private static GpuAncientStage? BuildAncient(
+        Ancient ancient, Enum option, int actNum, AncientConditionSettings conditions, out bool usesShuffle)
     {
         usesShuffle = false;
 
         switch (ancient, option)
         {
             case (Ancient.Pael, PaelOptions o):
-                return GpuStageBuilder.PickLists(Hash(Pael.AncientId), Lists(Pael.OptionLists), (int)o);
+                return GpuStageBuilder.PickListsVariants(
+                    Hash(Pael.AncientId), Pael.GetOptionVariants(conditions, o).Select(Lists).ToList(), (int)o);
 
             case (Ancient.Tezcatara, TezcataraOptions o):
-                return GpuStageBuilder.PickLists(Hash(Tezcatara.AncientId), Lists(Tezcatara.OptionLists), (int)o);
+                return GpuStageBuilder.PickListsVariants(
+                    Hash(Tezcatara.AncientId), Tezcatara.GetOptionVariants(conditions, o).Select(Lists).ToList(), (int)o);
 
             case (Ancient.Orobas, OrobasOptions o):
             {
@@ -250,19 +257,21 @@ internal static class GpuPlanBuilder
                     (int)Orobas.List1ThirdIfBelow,
                     (int)Orobas.List1ThirdOtherwise,
                     Ints(Orobas.List2),
-                    Ints(Orobas.List3),
+                    Orobas.GetList3Variants(conditions, o).Select(l => (IReadOnlyList<int>)Ints(l)).ToList(),
                     (int)o);
             }
 
             case (Ancient.Nonupeipe, NonupeipeOptions o):
                 usesShuffle = true;
-                return GpuStageBuilder.ShuffleTake(
-                    Hash(Nonupeipe.AncientId), 0, Ints(Nonupeipe.Options), Nonupeipe.OptionsOffered, (int)o);
+                return GpuStageBuilder.ShuffleTakeVariants(
+                    Hash(Nonupeipe.AncientId), 0, Lists(Nonupeipe.GetOptionVariants(conditions, o)),
+                    Nonupeipe.OptionsOffered, (int)o);
 
             case (Ancient.Tanx, TanxOptions o):
                 usesShuffle = true;
-                return GpuStageBuilder.ShuffleTake(
-                    Hash(Tanx.AncientId), 0, Ints(Tanx.Options), Tanx.OptionsOffered, (int)o);
+                return GpuStageBuilder.ShuffleTakeVariants(
+                    Hash(Tanx.AncientId), 0, Lists(Tanx.GetOptionVariants(conditions, o)),
+                    Tanx.OptionsOffered, (int)o);
 
             case (Ancient.Vakuu, VakuuOptions o):
                 usesShuffle = true;
@@ -286,4 +295,7 @@ internal static class GpuPlanBuilder
 
     private static IReadOnlyList<IReadOnlyList<int>> Lists<T>(IEnumerable<ImmutableArray<T>> lists) where T : Enum =>
         lists.Select(l => (IReadOnlyList<int>)Ints(l)).ToList();
+
+    private static IReadOnlyList<IReadOnlyList<int>> Lists<T>(ImmutableArray<ImmutableArray<T>> lists) where T : Enum =>
+        Lists((IEnumerable<ImmutableArray<T>>)lists);
 }

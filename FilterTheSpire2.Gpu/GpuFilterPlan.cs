@@ -198,9 +198,9 @@ public enum GpuAncientKind
 
     /// <summary>
     /// Orobas: one character draw (Sea Glass), one float (Prismatic Gem vs Sea Glass in list 1),
-    /// then picks from lists of 3, 4 and 2.
+    /// then picks from lists of 3, 4 and P5.
     /// P0 size of the character draw, P1 wanted character index or -1, P2 wanted list, P3 slot mask,
-    /// P4 float requirement (0 none, 1 below the threshold, 2 at or above it).
+    /// P4 float requirement (0 none, 1 below the threshold, 2 at or above it), P5 list 3's size.
     /// </summary>
     Orobas = 2,
 
@@ -236,7 +236,21 @@ public struct GpuAncientStage
     /// <summary>The game's hash of the ancient's id (e.g. <c>"VAKUU"</c>).</summary>
     public ulong NameHash;
 
-    public int P0, P1, P2, P3, P4;
+    public int P0, P1, P2, P3, P4, P5;
+
+    /// <summary>
+    /// How many other versions of the wanted list (0-3) must ALSO offer the wanted relic: the same
+    /// pool with a conditional relic in or out, for when the player can't tell which. Each version
+    /// replaces only the wanted list's size and slot: for PickLists / Orobas the list's size and
+    /// slot mask, for ShuffleTake the list length and wanted position. Other kinds ignore them.
+    /// Every pool costs one draw whatever its size, so nothing else changes between versions.
+    /// </summary>
+    public int AltCount;
+
+    public int AltSize0, AltSlot0, AltSize1, AltSlot1, AltSize2, AltSlot2;
+
+    /// <summary>The most alternate versions a stage holds.</summary>
+    public const int MaxAlts = 3;
 }
 
 /// <summary>The GPU stages themselves. Pure functions of the run seed, the plan and the table.</summary>
@@ -308,15 +322,38 @@ public static class GpuFilterStages
         return rng.FollowShuffle(length, pos, oneDraw) < s.Take;
     }
 
-    /// <summary>Mirrors the <c>CheckOptions</c> of the Act 2 / Act 3 ancients.</summary>
+    /// <summary>
+    /// Mirrors the <c>CheckOptions</c> of the Act 2 / Act 3 ancients: the wanted relic must be
+    /// offered by the stage's lists and by every alternate version of the wanted list.
+    /// </summary>
     public static bool AncientOffers(ulong runSeed, in GpuAncientStage s, int oneDraw)
     {
+        if (!AncientOffersOnce(runSeed, s, oneDraw, -1, 0)) return false;
+        if (s.AltCount > 0 && !AncientOffersOnce(runSeed, s, oneDraw, s.AltSize0, s.AltSlot0)) return false;
+        if (s.AltCount > 1 && !AncientOffersOnce(runSeed, s, oneDraw, s.AltSize1, s.AltSlot1)) return false;
+        if (s.AltCount > 2 && !AncientOffersOnce(runSeed, s, oneDraw, s.AltSize2, s.AltSlot2)) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// One version of the offer. <paramref name="altSize"/> -1 uses the stage's own lists; otherwise
+    /// the wanted list is <paramref name="altSize"/> long with <paramref name="altSlot"/> as its slot
+    /// mask (pick kinds) or wanted position (ShuffleTake).
+    /// </summary>
+    private static bool AncientOffersOnce(ulong runSeed, in GpuAncientStage s, int oneDraw, int altSize, int altSlot)
+    {
         var rng = GpuRandom.Named(runSeed, s.NameHash);
+        bool alt = altSize >= 0;
 
         switch (s.Kind)
         {
             case (int)GpuAncientKind.PickLists:
-                return PickListsOffer(ref rng, s.P0, s.P1, s.P2, s.P3, s.P4);
+            {
+                int size0 = alt && s.P3 == 0 ? altSize : s.P0;
+                int size1 = alt && s.P3 == 1 ? altSize : s.P1;
+                int size2 = alt && s.P3 == 2 ? altSize : s.P2;
+                return PickListsOffer(ref rng, size0, size1, size2, s.P3, alt ? altSlot : s.P4);
+            }
 
             case (int)GpuAncientKind.Orobas:
             {
@@ -327,12 +364,19 @@ public static class GpuFilterStages
                 if (s.P4 == 1 && !below) return false;
                 if (s.P4 == 2 && below) return false;
 
-                return PickListsOffer(ref rng, 3, 4, 2, s.P2, s.P3);
+                int size0 = alt && s.P2 == 0 ? altSize : 3;
+                int size1 = alt && s.P2 == 1 ? altSize : 4;
+                int size2 = alt && s.P2 == 2 ? altSize : s.P5;
+                return PickListsOffer(ref rng, size0, size1, size2, s.P2, alt ? altSlot : s.P3);
             }
 
             case (int)GpuAncientKind.ShuffleTake:
+            {
+                int length = alt ? altSize : s.P1;
+                int pos = alt ? altSlot : s.P2;
                 rng.Burn(s.P0);
-                return s.P2 >= 0 && rng.FollowShuffle(s.P1, s.P2, oneDraw) < s.P3;
+                return pos >= 0 && rng.FollowShuffle(length, pos, oneDraw) < s.P3;
+            }
 
             case (int)GpuAncientKind.Darv:
             {

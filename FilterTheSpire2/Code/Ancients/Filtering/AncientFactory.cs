@@ -10,9 +10,21 @@ public static class AncientFactory
     /// </summary>
     /// <param name="ancient"></param>
     /// <param name="actNum">This is used for the multi-act ancients, such as Darv</param>
+    /// <param name="conditions">What to assume about conditional relics; null assumes every condition met.</param>
     /// <returns></returns>
     /// <exception cref="NotSupportedException"></exception>
-    public static AbstractAncient GetAncient(Ancient ancient, int actNum)
+    public static AbstractAncient GetAncient(Ancient ancient, int actNum, AncientConditionSettings? conditions = null)
+    {
+        var model = Create(ancient, actNum);
+        if (conditions != null)
+        {
+            model.Conditions = conditions;
+        }
+
+        return model;
+    }
+
+    private static AbstractAncient Create(Ancient ancient, int actNum)
     {
         return ancient switch
         {

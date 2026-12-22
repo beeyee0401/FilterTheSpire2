@@ -60,6 +60,36 @@ public static class GpuStageBuilder
         return stage;
     }
 
+    /// <summary>
+    /// Pael, Tezcatara with conditional relics: the target must be offered by every version of the
+    /// lists. The first version sets the stage; the others may differ only in the target's list
+    /// (one pick per list whatever its size, so no other list matters).
+    /// </summary>
+    public static GpuAncientStage PickListsVariants(
+        ulong nameHash, IReadOnlyList<IReadOnlyList<IReadOnlyList<int>>> variants, int target)
+    {
+        if (variants.Count == 0) throw new ArgumentException("at least one version", nameof(variants));
+
+        var stage = PickLists(nameHash, variants[0], target);
+        if (stage.Kind != (int)GpuAncientKind.PickLists) return stage;
+
+        for (var v = 1; v < variants.Count; v++)
+        {
+            var lists = variants[v];
+            if (lists.Count != variants[0].Count) throw new ArgumentException("versions must have the same lists", nameof(variants));
+            for (var l = 0; l < lists.Count; l++)
+                if (l != stage.P3 && SlotMask(lists[l], target) != 0)
+                    throw new ArgumentException("the target must stay in the same list", nameof(variants));
+
+            var wanted = lists[stage.P3];
+            var mask = SlotMask(wanted, target);
+            if (mask == 0) return Never(nameHash);
+            AddAlt(ref stage, wanted.Count, mask, PrimarySize(stage), stage.P4);
+        }
+
+        return stage;
+    }
+
     /// <summary>Pael, Tezcatara: one pick per list, in order.</summary>
     public static GpuAncientStage PickLists(ulong nameHash, IReadOnlyList<IReadOnlyList<int>> lists, int target)
     {
@@ -100,10 +130,30 @@ public static class GpuStageBuilder
         int list1ThirdOtherwise,
         IReadOnlyList<int> list2,
         IReadOnlyList<int> list3,
+        int target) =>
+        Orobas(nameHash, characterDrawSize, wantedCharacter, list1, list1ThirdIfBelow, list1ThirdOtherwise,
+            list2, [list3], target);
+
+    /// <summary>
+    /// <see cref="Orobas(ulong,int,int,IReadOnlyList{int},int,int,IReadOnlyList{int},IReadOnlyList{int},int)"/>
+    /// with every version of list 3 (one or two relics, depending on the player); a target in list 3
+    /// must be offered by each.
+    /// </summary>
+    public static GpuAncientStage Orobas(
+        ulong nameHash,
+        int characterDrawSize,
+        int wantedCharacter,
+        IReadOnlyList<int> list1,
+        int list1ThirdIfBelow,
+        int list1ThirdOtherwise,
+        IReadOnlyList<int> list2,
+        IReadOnlyList<IReadOnlyList<int>> list3Variants,
         int target)
     {
-        if (list1.Count != 2 || list2.Count != 4 || list3.Count != 2)
-            throw new ArgumentException("Orobas's lists are 3, 4 and 2 long");
+        if (list3Variants.Count == 0) throw new ArgumentException("at least one version of list 3", nameof(list3Variants));
+        var list3 = list3Variants[0];
+        if (list1.Count != 2 || list2.Count != 4 || list3Variants.Any(l => l.Count is < 1 or > 2))
+            throw new ArgumentException("Orobas's lists are 3, 4 and 1-2 long");
 
         var stage = new GpuAncientStage
         {
@@ -111,6 +161,7 @@ public static class GpuStageBuilder
             NameHash = nameHash,
             P0 = characterDrawSize,
             P1 = wantedCharacter,
+            P5 = list3.Count,
         };
 
         if (target == list1ThirdIfBelow || target == list1ThirdOtherwise)
@@ -128,10 +179,42 @@ public static class GpuStageBuilder
             if (mask == 0) continue;
             stage.P2 = l;
             stage.P3 = mask;
+            if (l != 2) return stage; // list 3 is picked after, so its versions don't matter
+
+            for (var v = 1; v < list3Variants.Count; v++)
+            {
+                var altMask = SlotMask(list3Variants[v], target);
+                if (altMask == 0) return Never(nameHash);
+                AddAlt(ref stage, list3Variants[v].Count, altMask, list3.Count, mask);
+            }
+
             return stage;
         }
 
         return Never(nameHash);
+    }
+
+    /// <summary>
+    /// Nonupeipe, Tanx with a conditional relic: the target must be among the first
+    /// <paramref name="take"/> after shuffling every version of the list (the same stream seeds
+    /// each shuffle, so only the length and the target's position differ).
+    /// </summary>
+    public static GpuAncientStage ShuffleTakeVariants(
+        ulong nameHash, int burn, IReadOnlyList<IReadOnlyList<int>> variants, int take, int target)
+    {
+        if (variants.Count == 0) throw new ArgumentException("at least one version", nameof(variants));
+
+        var stage = ShuffleTake(nameHash, burn, variants[0], take, target);
+        if (stage.Kind != (int)GpuAncientKind.ShuffleTake) return stage;
+
+        for (var v = 1; v < variants.Count; v++)
+        {
+            var pos = IndexOf(variants[v], target);
+            if (pos < 0) return Never(nameHash);
+            AddAlt(ref stage, variants[v].Count, pos, stage.P1, stage.P2);
+        }
+
+        return stage;
     }
 
     /// <summary>Nonupeipe, Tanx: burn draws, shuffle the list, offer the first <paramref name="take"/>.</summary>
@@ -192,6 +275,33 @@ public static class GpuStageBuilder
         }
 
         return Never(nameHash);
+    }
+
+    /// <summary>The wanted list's size in a PickLists stage.</summary>
+    private static int PrimarySize(in GpuAncientStage stage) => stage.P3 switch
+    {
+        0 => stage.P0,
+        1 => stage.P1,
+        _ => stage.P2
+    };
+
+    /// <summary>Adds an alternate version, unless it matches the stage's own or one already added.</summary>
+    private static void AddAlt(ref GpuAncientStage stage, int size, int slot, int primarySize, int primarySlot)
+    {
+        if (size == primarySize && slot == primarySlot) return;
+        if (stage.AltCount > 0 && stage.AltSize0 == size && stage.AltSlot0 == slot) return;
+        if (stage.AltCount > 1 && stage.AltSize1 == size && stage.AltSlot1 == slot) return;
+        if (stage.AltCount > 2 && stage.AltSize2 == size && stage.AltSlot2 == slot) return;
+
+        switch (stage.AltCount)
+        {
+            case 0: stage.AltSize0 = size; stage.AltSlot0 = slot; break;
+            case 1: stage.AltSize1 = size; stage.AltSlot1 = slot; break;
+            case 2: stage.AltSize2 = size; stage.AltSlot2 = slot; break;
+            default: throw new ArgumentException($"at most {GpuAncientStage.MaxAlts + 1} versions of a list");
+        }
+
+        stage.AltCount++;
     }
 
     private static GpuAncientStage Never(ulong nameHash) =>
