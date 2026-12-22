@@ -38,7 +38,7 @@ Off by default. Turn on **Use GPU acceleration** in the mod config (Performance 
 
 When it is on, the search runs inside the game as usual, but seeds are first pre-filtered on the graphics card (CUDA, then OpenCL, via [ILGPU](https://github.com/m4rs-mt/ILGPU)), and every seed the GPU lets through is still checked by the same CPU filters. Results are the same; matching seeds are just found faster.
 
-- Needs `FilterTheSpire2.Gpu.dll` and `ILGPU.dll` in the mod folder next to `FilterTheSpire2.dll` (the build copies them).
+- Needs `ILGPU.dll` in the mod folder next to `FilterTheSpire2.dll` (the build copies it). The GPU code itself is compiled into `FilterTheSpire2.dll`; a `FilterTheSpire2.Gpu.dll` left by an older build is unused and can be deleted. Without `ILGPU.dll` the mod still loads and searches on the CPU.
 - Only filters that have been ported to the GPU are sped up. So far:
   - **Neow's relic offer** (the relic picked in the Neow dropdown)
   - **the Act 2 / Act 3 ancients' relic offers** (Orobas, Pael, Tezcatara, Darv, Nonupeipe, Tanx, Vakuu). The GPU checks what the ancient would offer; whether that ancient actually appears in the act is still checked on the CPU.

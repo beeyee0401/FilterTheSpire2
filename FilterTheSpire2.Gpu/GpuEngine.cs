@@ -66,8 +66,13 @@ public sealed class GpuEngine : IDisposable
                     !pref.Equals(type.ToString(), StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                foreach (var device in context.Devices.Where(d => d.AcceleratorType == type))
+                // A plain check, not a lambda: a lambda capturing `type` (an ILGPU enum) would give
+                // the mod's dll a type with an ILGPU value-type field, which the game can't load
+                // before ILGPU.dll is resolvable (see the note in the mod's GpuPlanBuilder.cs).
+                foreach (var device in context.Devices)
                 {
+                    if (device.AcceleratorType != type) continue;
+
                     Accelerator? acc = null;
                     try
                     {

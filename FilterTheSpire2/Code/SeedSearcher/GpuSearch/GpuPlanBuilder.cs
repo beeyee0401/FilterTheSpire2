@@ -10,14 +10,12 @@ using MegaCrit.Sts2.Core.Helpers;
 
 namespace FilterTheSpire2.Code.SeedSearcher.GpuSearch;
 
-// IMPORTANT for every file in this folder: no type of the mod (class, record, struct, lambda
-// closure, iterator or async method) may have a FIELD whose type is a value type of
-// FilterTheSpire2.Gpu (GpuFilterPlan, GpuPayloadStage, GpuStageId, ...). The game lists all of
-// the mod's types when it loads the dll, before MainFile.Initialize registers GpuAssemblyResolver,
-// and such a type then fails to load with "Could not load file or assembly 'FilterTheSpire2.Gpu'",
-// which stops the whole mod from loading. Locals in ordinary methods and fields of class types are
-// fine: they are only resolved when the code first runs. Types that need such fields go in the
-// FilterTheSpire2.Gpu library itself (see GpuPlanBuild.cs there).
+// IMPORTANT: the game lists every type of the mod's dll when it loads it, before
+// MainFile.Initialize registers GpuAssemblyResolver. A type with a FIELD whose type is a value
+// type from another dll (a lambda closure, iterator or async method counts: their locals become
+// fields) needs that dll right then, and if it can't be found the whole mod fails to load. That is
+// why the FilterTheSpire2.Gpu sources are compiled into the mod's dll, and why no type here may
+// hold an ILGPU struct (ArrayView, Index1D, ...) in a field; class types such as Accelerator are fine.
 
 /// <summary>
 /// Turns the search's active filters into a <see cref="GpuFilterPlan"/>. This is the only place

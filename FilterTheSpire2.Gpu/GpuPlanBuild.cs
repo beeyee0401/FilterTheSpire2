@@ -5,9 +5,8 @@ namespace FilterTheSpire2.Gpu;
 /// before trusting the stage (see the mod's GpuSearchBackend.ValidatePlan).
 /// </summary>
 /// <remarks>
-/// Lives here rather than in the mod because it holds a <see cref="GpuStageId"/>: the game lists
-/// every type of the mod's dll when it loads it, before the mod can tell the runtime where this
-/// library is, and a mod type with a field of one of this library's value types fails to load then.
+/// Game-free, so it lives with the kernels (and the tests can use it). The mod compiles these
+/// sources into its own dll; see the note at the top of the mod's GpuPlanBuilder.cs.
 /// </remarks>
 public sealed class GpuStageCheck
 {
