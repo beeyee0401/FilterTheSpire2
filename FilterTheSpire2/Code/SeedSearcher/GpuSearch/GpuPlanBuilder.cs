@@ -10,24 +10,14 @@ using MegaCrit.Sts2.Core.Helpers;
 
 namespace FilterTheSpire2.Code.SeedSearcher.GpuSearch;
 
-/// <summary>
-/// One GPU stage together with the CPU code it mirrors, so the search can check the two agree
-/// before trusting the stage (see GpuSearchBackend.ValidatePlan).
-/// </summary>
-internal sealed class GpuStageCheck
-{
-    public required GpuStageId Stage { get; init; }
-
-    public required string Name { get; init; }
-
-    /// <summary>The CPU filter's verdict for a seed: its string, and its run seed (the hash the filters work from).</summary>
-    public required Func<string, ulong, bool> Cpu { get; init; }
-
-    /// <summary>Whether the stage depends on how the game shuffles lists.</summary>
-    public required bool UsesShuffle { get; init; }
-}
-
-internal sealed record GpuPlanBuild(GpuFilterPlan Plan, int[] Table, IReadOnlyList<GpuStageCheck> Checks);
+// IMPORTANT for every file in this folder: no type of the mod (class, record, struct, lambda
+// closure, iterator or async method) may have a FIELD whose type is a value type of
+// FilterTheSpire2.Gpu (GpuFilterPlan, GpuPayloadStage, GpuStageId, ...). The game lists all of
+// the mod's types when it loads the dll, before MainFile.Initialize registers GpuAssemblyResolver,
+// and such a type then fails to load with "Could not load file or assembly 'FilterTheSpire2.Gpu'",
+// which stops the whole mod from loading. Locals in ordinary methods and fields of class types are
+// fine: they are only resolved when the code first runs. Types that need such fields go in the
+// FilterTheSpire2.Gpu library itself (see GpuPlanBuild.cs there).
 
 /// <summary>
 /// Turns the search's active filters into a <see cref="GpuFilterPlan"/>. This is the only place
