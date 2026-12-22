@@ -14,7 +14,7 @@ public class CapsuleRelicFilter(
 
     public IReadOnlyList<RelicOptions> RelicsToMatch => relicsToMatch;
     public int GeneratedRelicCount => generatedRelicCount;
-    public int PriorRewardsSteps => (rngConsumption ?? PriorRngConsumption.None).RewardsRngSteps;
+    public int PriorRewardsSteps => (_rngConsumption ?? PriorRngConsumption.None).RewardsRngSteps;
 
     public bool IsSeedValid(SeedSearchRequest request, string seed)
     {

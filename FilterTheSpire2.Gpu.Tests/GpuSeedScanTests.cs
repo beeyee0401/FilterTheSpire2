@@ -26,7 +26,7 @@ public sealed class GpuSeedScanTests
     {
         ulong expected = 1;
         for (int i = 0; i < GpuSeedString.Length; i++) expected *= GpuSeedString.Radix;
-        Assert.AreEqual(expected, (ulong)GpuSeedString.SpaceSize, "34^12");
+        Assert.AreEqual(GpuSeedString.SpaceSize, expected, "34^12");
     }
 
     [TestMethod]
