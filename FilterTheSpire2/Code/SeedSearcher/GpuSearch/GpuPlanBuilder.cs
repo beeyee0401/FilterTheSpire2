@@ -10,24 +10,12 @@ using MegaCrit.Sts2.Core.Helpers;
 
 namespace FilterTheSpire2.Code.SeedSearcher.GpuSearch;
 
-/// <summary>
-/// One GPU stage together with the CPU code it mirrors, so the search can check the two agree
-/// before trusting the stage (see GpuSearchBackend.ValidatePlan).
-/// </summary>
-public sealed class GpuStageCheck
-{
-    public required GpuStageId Stage { get; init; }
-
-    public required string Name { get; init; }
-
-    /// <summary>The CPU filter's verdict for a seed: its string, and its run seed (the hash the filters work from).</summary>
-    public required Func<string, ulong, bool> Cpu { get; init; }
-
-    /// <summary>Whether the stage depends on how the game shuffles lists.</summary>
-    public required bool UsesShuffle { get; init; }
-}
-
-public sealed record GpuPlanBuild(GpuFilterPlan Plan, int[] Table, IReadOnlyList<GpuStageCheck> Checks);
+// IMPORTANT: the game lists every type of the mod's dll when it loads it, before
+// MainFile.Initialize registers GpuAssemblyResolver. A type with a FIELD whose type is a value
+// type from another dll (a lambda closure, iterator or async method counts: their locals become
+// fields) needs that dll right then, and if it can't be found the whole mod fails to load. That is
+// why the FilterTheSpire2.Gpu sources are compiled into the mod's dll, and why no type here may
+// hold an ILGPU struct (ArrayView, Index1D, ...) in a field; class types such as Accelerator are fine.
 
 /// <summary>
 /// Turns the search's active filters into a <see cref="GpuFilterPlan"/>. This is the only place
@@ -274,8 +262,7 @@ public static class GpuPlanBuilder
                     Tanx.OptionsOffered, (int)o);
 
             case (Ancient.Vakuu, VakuuOptions o):
-                usesShuffle = true;
-                return GpuStageBuilder.ShuffleFirstOfEach(Hash(Vakuu.AncientId), Lists(Vakuu.OptionLists), (int)o);
+                return GpuStageBuilder.PickLists(Hash(Vakuu.AncientId), Lists(Vakuu.OptionLists), (int)o);
 
             case (Ancient.Darv, DarvOptions o):
                 usesShuffle = true;

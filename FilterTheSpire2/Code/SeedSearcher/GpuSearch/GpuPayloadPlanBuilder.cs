@@ -27,7 +27,6 @@ namespace FilterTheSpire2.Code.SeedSearcher.GpuSearch;
 /// </summary>
 internal static class GpuPayloadPlanBuilder
 {
-    private sealed record Payload(string Name, GpuPayloadStage Stage, Func<string, bool> Cpu, bool UsesShuffle);
 
     public static void AddPayloadStages(
         SeedSearchRequest request,
@@ -39,7 +38,10 @@ internal static class GpuPayloadPlanBuilder
 
         foreach (var filter in request.Filters)
         {
-            foreach (var payload in Build(filter, request, table))
+            var payloads = new List<(string Name, GpuPayloadStage Stage, Func<string, bool> Cpu, bool UsesShuffle)>();
+            Build(filter, request, table, payloads);
+
+            foreach (var payload in payloads)
             {
                 if (next > GpuStageId.Payload5)
                 {
@@ -60,7 +62,15 @@ internal static class GpuPayloadPlanBuilder
         }
     }
 
-    private static IEnumerable<Payload> Build(IFilter filter, SeedSearchRequest request, List<int> table)
+    /// <summary>
+    /// Fills <paramref name="payloads"/> rather than yielding them: an iterator would keep its
+    /// GpuPayloadStage locals in fields (see the note in GpuPlanBuilder.cs).
+    /// </summary>
+    private static void Build(
+        IFilter filter,
+        SeedSearchRequest request,
+        List<int> table,
+        List<(string Name, GpuPayloadStage Stage, Func<string, bool> Cpu, bool UsesShuffle)> payloads)
     {
         switch (filter)
         {
@@ -68,7 +78,7 @@ internal static class GpuPayloadPlanBuilder
             {
                 var stage = CardPicks(f, table);
                 if (stage != null)
-                    yield return new Payload(f.GetType().Name, stage.Value, s => f.IsSeedValid(request, s), false);
+                    payloads.Add((f.GetType().Name, stage.Value, s => f.IsSeedValid(request, s), false));
                 break;
             }
 
@@ -76,12 +86,12 @@ internal static class GpuPayloadPlanBuilder
             {
                 var cards = CardRewards(f, request, table);
                 if (cards != null)
-                    yield return new Payload("LostCoffer cards", cards.Value, s => f.CardsMatch(request, s), false);
+                    payloads.Add(("LostCoffer cards", cards.Value, s => f.CardsMatch(request, s), false));
 
                 if (f.PotionOption != PotionOptions.Any)
                 {
                     var potion = Potions(f.PotionSource, 1, [f.PotionOption], firstOnly: true, table);
-                    yield return new Payload("LostCoffer potion", potion, f.PotionMatches, false);
+                    payloads.Add(("LostCoffer potion", potion, f.PotionMatches, false));
                 }
 
                 break;
@@ -91,7 +101,7 @@ internal static class GpuPayloadPlanBuilder
             {
                 var stage = CardRewards(f, request, table);
                 if (stage != null)
-                    yield return new Payload(f.GetType().Name, stage.Value, s => f.IsSeedValid(request, s), f.ShufflesPools);
+                    payloads.Add((f.GetType().Name, stage.Value, s => f.IsSeedValid(request, s), f.ShufflesPools));
                 break;
             }
 
@@ -100,19 +110,19 @@ internal static class GpuPayloadPlanBuilder
                 var stage = f.PotionsToMatch.Distinct().Count() > 2
                     ? GpuPayloadBuilder.Never() // two potions can't hold three different ones
                     : Potions(f.PotionSource, 2, f.PotionsToMatch.Distinct().ToList(), firstOnly: false, table);
-                yield return new Payload("PhialHolster", stage, s => f.IsSeedValid(request, s), false);
+                payloads.Add(("PhialHolster", stage, s => f.IsSeedValid(request, s), false));
                 break;
             }
 
             case CapsuleRelicFilter f when f.RelicsToMatch.Count > 0:
-                yield return new Payload("CapsuleRelics", CapsuleRelics(f, table), s => f.IsSeedValid(request, s), true);
+                payloads.Add(("CapsuleRelics", CapsuleRelics(f, table), s => f.IsSeedValid(request, s), true));
                 break;
 
             case NeowsBonesFilter f:
             {
                 var stage = NeowsBones(f);
                 if (stage != null)
-                    yield return new Payload("NeowsBones", stage.Value, s => f.IsSeedValid(request, s), true);
+                    payloads.Add(("NeowsBones", stage.Value, s => f.IsSeedValid(request, s), true));
                 break;
             }
         }

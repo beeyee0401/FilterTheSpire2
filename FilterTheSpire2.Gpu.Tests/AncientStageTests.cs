@@ -251,12 +251,14 @@ public sealed class AncientStageTests
         }
     }
 
-    // ---- first of each shuffled list (Vakuu) -----------------------------------------------
+    // ---- Vakuu (pick lists of 3, 3 and 4) ----------------------------------------------------
 
     [TestMethod]
-    public void ShuffleFirstOfEachMatchesListSimulation()
+    public void VakuuPickListsMatchesListSimulation()
     {
-        int[][] lists = [[1, 2, 3], [4, 5, 6, 7, 8], [9, 10, 11, 12]];
+        // Vakuu's shape: the game makes one NextItem per pool (GetOptionsFromThreePools), no shuffle,
+        // so the shuffle mode must not change anything.
+        int[][] lists = [[1, 2, 3], [4, 5, 6], [7, 8, 9, 10]];
 
         foreach (var oneDraw in OneDrawModes)
         foreach (var target in lists.SelectMany(l => l))
@@ -264,16 +266,14 @@ public sealed class AncientStageTests
             var plan = new GpuFilterPlan
             {
                 ShuffleOneDraw = oneDraw,
-                Ancient1 = GpuStageBuilder.ShuffleFirstOfEach(NameHash, lists, target),
+                Ancient1 = GpuStageBuilder.PickLists(NameHash, lists, target),
             };
             AssertMatches($"Vakuu target {target} oneDraw {oneDraw}", plan, [], s =>
             {
                 var rng = GpuRandom.Named(s, NameHash);
                 foreach (var list in lists)
                 {
-                    var l = list.ToList();
-                    Shuffle(l, ref rng, oneDraw);
-                    if (l[0] == target) return true;
+                    if (list[rng.NextInt(list.Length)] == target) return true;
                 }
 
                 return false;

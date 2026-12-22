@@ -5,7 +5,7 @@ using Godot;
 namespace FilterTheSpire2.Code.SeedSearcher.GpuSearch;
 
 /// <summary>
-/// Lets the runtime find FilterTheSpire2.Gpu.dll and ILGPU*.dll in the mod's own folder.
+/// Lets the runtime find ILGPU*.dll in the mod's own folder.
 ///
 /// The game loads the mod's dll itself, and the runtime would otherwise look for dependencies next
 /// to the game executable, not next to the mod. Nothing here loads anything up front: the
@@ -37,7 +37,7 @@ internal static class GpuAssemblyResolver
 
     private static bool IsOurs(string? name) =>
         name != null &&
-        (name == "FilterTheSpire2.Gpu" || name == "ILGPU" || name.StartsWith("ILGPU.", StringComparison.Ordinal));
+        (name == "ILGPU" || name.StartsWith("ILGPU.", StringComparison.Ordinal));
 
     private static Assembly? TryLoad(AssemblyLoadContext context, AssemblyName name)
     {

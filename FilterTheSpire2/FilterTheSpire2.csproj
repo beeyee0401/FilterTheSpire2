@@ -41,9 +41,18 @@
         <AdditionalFiles Include="FilterTheSpire2/localization/**/*.json"/> <!-- Used by analyzer -->
     </ItemGroup>
 
-    <!-- Optional GPU accelerator (ILGPU). Only loaded when "Use GPU acceleration" is on. -->
+    <!--
+      Optional GPU accelerator (ILGPU), only used when "Use GPU acceleration" is on.
+      The kernels' sources (../FilterTheSpire2.Gpu, which is also its own project for the tests)
+      are compiled INTO this dll rather than referenced as a second one: the game lists every type
+      of the mod's dll when loading it, before the mod can tell the runtime where a second dll is,
+      so a reference to one is a way for the whole mod to fail to load. ILGPU.dll is the only
+      extra file; the mod's types never hold ILGPU value types in fields, so it is only needed
+      once a GPU search starts (GpuAssemblyResolver finds it next to this dll).
+    -->
     <ItemGroup>
-        <ProjectReference Include="..\FilterTheSpire2.Gpu\FilterTheSpire2.Gpu.csproj" />
+        <Compile Include="..\FilterTheSpire2.Gpu\**\*.cs" Exclude="..\FilterTheSpire2.Gpu\bin\**;..\FilterTheSpire2.Gpu\obj\**" LinkBase="Gpu" />
+        <PackageReference Include="ILGPU" Version="1.5.3" />
     </ItemGroup>
 
     <ItemGroup>
@@ -72,12 +81,13 @@
     </Target>
 
     <!--
-      The GPU accelerator and ILGPU have to ship next to the mod's dll (GpuAssemblyResolver finds
-      them there). Taken from the resolved references, so it works in every build configuration.
+      ILGPU has to ship next to the mod's dll (GpuAssemblyResolver finds it there). Taken from the
+      resolved references, so it works in every build configuration. A FilterTheSpire2.Gpu.dll
+      left there by an older build is no longer used and can be deleted.
     -->
     <Target Name="CopyGpuToModsFolderOnBuild" AfterTargets="CopyToModsFolderOnBuild">
         <ItemGroup>
-            <GpuModFiles Include="@(ReferencePath)" Condition="'%(Filename)' == 'FilterTheSpire2.Gpu' Or '%(Filename)' == 'ILGPU'" />
+            <GpuModFiles Include="@(ReferencePath)" Condition="'%(Filename)' == 'ILGPU'" />
         </ItemGroup>
         <Message Text="Copying GPU accelerator (@(GpuModFiles->'%(Filename)%(Extension)')) to mods folder." Importance="high"/>
         <Copy SourceFiles="@(GpuModFiles)" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/"/>

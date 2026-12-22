@@ -90,7 +90,7 @@ public static class GpuStageBuilder
         return stage;
     }
 
-    /// <summary>Pael, Tezcatara: one pick per list, in order.</summary>
+    /// <summary>Pael, Tezcatara, Vakuu: one pick per list, in order.</summary>
     public static GpuAncientStage PickLists(ulong nameHash, IReadOnlyList<IReadOnlyList<int>> lists, int target)
     {
         if (lists.Count is < 1 or > 3) throw new ArgumentException("one to three lists", nameof(lists));
@@ -250,31 +250,6 @@ public static class GpuStageBuilder
             P0 = list.Count,
             P1 = pos,
         };
-    }
-
-    /// <summary>Vakuu: shuffle each list in turn and offer each one's first entry.</summary>
-    public static GpuAncientStage ShuffleFirstOfEach(ulong nameHash, IReadOnlyList<IReadOnlyList<int>> lists, int target)
-    {
-        if (lists.Count != 3) throw new ArgumentException("three lists", nameof(lists));
-
-        for (var l = 0; l < lists.Count; l++)
-        {
-            var pos = IndexOf(lists[l], target);
-            if (pos < 0) continue;
-
-            return new GpuAncientStage
-            {
-                Kind = (int)GpuAncientKind.ShuffleFirstOfEach,
-                NameHash = nameHash,
-                P0 = lists[0].Count,
-                P1 = lists[1].Count,
-                P2 = lists[2].Count,
-                P3 = l,
-                P4 = pos,
-            };
-        }
-
-        return Never(nameHash);
     }
 
     /// <summary>The wanted list's size in a PickLists stage.</summary>
