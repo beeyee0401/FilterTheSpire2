@@ -191,7 +191,7 @@ public enum GpuAncientKind
     None = 0,
 
     /// <summary>
-    /// Pael, Tezcatara: one <c>NextItem</c> per list, in order.
+    /// Pael, Tezcatara, Vakuu: one <c>NextItem</c> per list, in order.
     /// P0..P2 list sizes, P3 wanted list, P4 bitmask of wanted slots in that list.
     /// </summary>
     PickLists = 1,
@@ -217,11 +217,7 @@ public enum GpuAncientKind
     /// </summary>
     Darv = 4,
 
-    /// <summary>
-    /// Vakuu: shuffle each of three lists in turn and offer each one's first entry.
-    /// P0..P2 list sizes, P3 wanted list, P4 wanted start position in it.
-    /// </summary>
-    ShuffleFirstOfEach = 5,
+    // 5 was ShuffleFirstOfEach (an old model of Vakuu); Vakuu now uses PickLists.
 
     /// <summary>The wanted relic can never be offered: reject every seed.</summary>
     Never = 6,
@@ -342,14 +338,6 @@ public static class GpuFilterStages
                 bool withTome = rng.NextBool();
                 if (s.P1 < 0) return withTome;
                 return pos < (withTome ? 2 : 3);
-            }
-
-            case (int)GpuAncientKind.ShuffleFirstOfEach:
-            {
-                if (s.P3 > 0) rng.BurnShuffle(s.P0, oneDraw);
-                if (s.P3 > 1) rng.BurnShuffle(s.P1, oneDraw);
-                int size = s.P3 == 0 ? s.P0 : s.P3 == 1 ? s.P1 : s.P2;
-                return rng.FollowShuffle(size, s.P4, oneDraw) == 0;
             }
 
             case (int)GpuAncientKind.Never:

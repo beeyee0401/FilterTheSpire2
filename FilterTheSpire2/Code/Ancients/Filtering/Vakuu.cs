@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using FilterTheSpire2.Code.Ancients.Config;
 using FilterTheSpire2.Code.Helpers;
-using MegaCrit.Sts2.Core.Extensions;
 
 namespace FilterTheSpire2.Code.Ancients.Filtering;
 
@@ -9,7 +8,10 @@ public class Vakuu : AbstractAncient
 {
     public const string AncientId = "VAKUU";
 
-    /// <summary>Each list is shuffled in turn and its first relic offered. Shared with the GPU search.</summary>
+    /// <summary>
+    /// One relic is picked from each list, in order (the game's <c>GetOptionsFromThreePools</c>:
+    /// one <c>Rng.NextItem</c> per pool). Shared with the GPU search.
+    /// </summary>
     public static readonly ImmutableArray<ImmutableArray<VakuuOptions>> OptionLists =
     [
         [
@@ -46,9 +48,8 @@ public class Vakuu : AbstractAncient
 
         foreach (var options in OptionLists)
         {
-            var optionList = options.ToList();
-            optionList.UnstableShuffle(rng);
-            if (optionList[0] == relic)
+            var option = rng.NextItem(options.ToList());
+            if (option == relic)
             {
                 return true;
             }

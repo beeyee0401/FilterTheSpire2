@@ -253,8 +253,7 @@ internal static class GpuPlanBuilder
                     Hash(Tanx.AncientId), 0, Ints(Tanx.Options), Tanx.OptionsOffered, (int)o);
 
             case (Ancient.Vakuu, VakuuOptions o):
-                usesShuffle = true;
-                return GpuStageBuilder.ShuffleFirstOfEach(Hash(Vakuu.AncientId), Lists(Vakuu.OptionLists), (int)o);
+                return GpuStageBuilder.PickLists(Hash(Vakuu.AncientId), Lists(Vakuu.OptionLists), (int)o);
 
             case (Ancient.Darv, DarvOptions o):
                 usesShuffle = true;
