@@ -474,8 +474,8 @@
   "FILTERTHESPIRE2-OROBAS_TOOTH_CONDITION.title": "Deck still has your Archaic Tooth starter card",
   "FILTERTHESPIRE2-OROBAS_TOOTH_CONDITION.hover.desc": "Orobas only offers Archaic Tooth if your deck still has the starter card it would transform. Without it, Touch of Orobas is the only relic in that pool, so it is always offered. Unsure? Pick Either: only seeds that offer your relic both ways are kept, so fewer seeds are found.",
   "FILTERTHESPIRE2-PERFORMANCE_SECTION.title": "Performance",
-  "FILTERTHESPIRE2-USE_GPU_ACCELERATION.title": "Use GPU acceleration (experimental)",
-  "FILTERTHESPIRE2-USE_GPU_ACCELERATION.hover.desc": "Pre-filters seeds on your graphics card (CUDA or OpenCL) before the normal checks. Results are the same; only filters the GPU supports are sped up (Neow's relic offer and what it gives you, the Act 2/3 ancients' relic offers, and the Act 1 location, boss and first event). Falls back to the normal CPU search automatically if no usable GPU is found.",
+  "FILTERTHESPIRE2-USE_GPU_ACCELERATION.title": "Use graphics card to search faster (experimental)",
+  "FILTERTHESPIRE2-USE_GPU_ACCELERATION.hover.desc": "Uses your graphics card to help find seeds, which can make searches much faster. You get the same results either way, and some filters speed up more than others. If your graphics card can't be used, the normal search runs instead. The game may feel less smooth while a search is running.",
   
   "FILTERTHESPIRE2-RELIC_OPTIONS.AmethystAubergine": "Amethyst Aubergine",
   "FILTERTHESPIRE2-RELIC_OPTIONS.BagOfMarbles": "Bag of Marbles",
