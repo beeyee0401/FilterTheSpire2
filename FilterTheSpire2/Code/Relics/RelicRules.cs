@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using FilterTheSpire2.Code.Characters;
 using FilterTheSpire2.Code.Config;
 using MegaCrit.Sts2.Core.Entities.Relics;
@@ -6,7 +7,12 @@ namespace FilterTheSpire2.Code.Relics;
 
 public static class RelicRules
 {
-    private static readonly Dictionary<CharacterOptions, Dictionary<RelicRarity, List<RelicOptions>>> CachedPools = new();
+    /// <summary>
+    /// Filled lazily from several search threads at once, so it has to be concurrent: a plain
+    /// Dictionary written by two threads can corrupt itself. Two threads may build the same pool;
+    /// the pools are identical, so whichever is stored first wins.
+    /// </summary>
+    private static readonly ConcurrentDictionary<(CharacterOptions Character, RelicRarity Rarity), List<RelicOptions>> CachedPools = new();
     
     private static readonly HashSet<RelicOptions> CommonRelicPool =
     [
@@ -205,21 +211,9 @@ public static class RelicRules
 
     public static IEnumerable<RelicOptions> GetRelicPool(RelicRarity rarity)
     {
-        var character = FilterTheSpire2Config.Character;
-
-        if (!CachedPools.TryGetValue(character, out var poolsByRarity))
-        {
-            poolsByRarity = new Dictionary<RelicRarity, List<RelicOptions>>();
-            CachedPools[character] = poolsByRarity;
-        }
-
-        if (!poolsByRarity.TryGetValue(rarity, out var relicPool))
-        {
-            relicPool = CreateRelicPool(rarity, includeCharacterRelics: true);
-            poolsByRarity[rarity] = relicPool;
-        }
-
-        return relicPool;
+        return CachedPools.GetOrAdd(
+            (FilterTheSpire2Config.Character, rarity),
+            key => CreateRelicPool(key.Rarity, includeCharacterRelics: true));
     }
 
     /// <summary>

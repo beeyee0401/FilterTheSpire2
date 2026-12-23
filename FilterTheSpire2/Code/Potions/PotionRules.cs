@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using FilterTheSpire2.Code.Characters;
 using FilterTheSpire2.Code.Config;
@@ -109,7 +110,8 @@ public static class PotionRules
                 .GroupBy(p => p.Character)
                 .ToImmutableDictionary(g => g.Key, g => g.ToImmutableArray());
 
-    private static readonly Dictionary<CharacterOptions, List<PotionDefinition>> CachedPools = new();
+    /// <summary>Concurrent for the same reason as RelicRules' cache: search threads fill it.</summary>
+    private static readonly ConcurrentDictionary<CharacterOptions, List<PotionDefinition>> CachedPools = new();
 
     
     /// <summary>
@@ -120,15 +122,9 @@ public static class PotionRules
     /// </summary>
     public static List<PotionDefinition> GetPotionPool()
     {
-        var character = FilterTheSpire2Config.Character;
-
-        if (!CachedPools.TryGetValue(character, out var pool))
-        {
-            pool = CreatePotionPool(includeCharacterPotions: true);
-            CachedPools[character] = pool;
-        }
-
-        return pool;
+        return CachedPools.GetOrAdd(
+            FilterTheSpire2Config.Character,
+            _ => CreatePotionPool(includeCharacterPotions: true));
     }
 
     /// <summary>
