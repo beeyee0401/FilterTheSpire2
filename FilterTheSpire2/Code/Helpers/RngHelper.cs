@@ -18,10 +18,19 @@ public static class RngHelper
         /// One for each full card reward
         /// </summary>
         public const int KaleidoscopeNonCombatGenerationCounter = 2;
-        public const int UncommonRelicPoolCounter = 6; // or 0
-        public const int CommonRelicPoolCounter = 7; // or 1
-        public const int RareRelicPoolCounter = 8; // or 2
-        public const int ShopRelicPoolCounter = 9; // or 3
+        // RunManager.InitializeNewRun populates the shared grab bag (treasure chests) first, then the
+        // player's grab bag. Each bag shuffles one deque per rarity in order of first appearance in
+        // SharedRelicPool (Akabeko=Uncommon, AmethystAubergine=Common, ArtOfWar=Rare, BeltBuckle=Shop,
+        // FresnelLens=Event, LoomingFruit=Ancient), so the shared bag uses counters 0-5 and the
+        // player's bag (which drops Event/Ancient) uses 6-9.
+        public const int SharedUncommonRelicPoolCounter = 0;
+        public const int SharedCommonRelicPoolCounter = 1;
+        public const int SharedRareRelicPoolCounter = 2;
+
+        public const int UncommonRelicPoolCounter = 6;
+        public const int CommonRelicPoolCounter = 7;
+        public const int RareRelicPoolCounter = 8;
+        public const int ShopRelicPoolCounter = 9;
         
         /// <summary>
         /// Whatever Upfront RNG counter is at the START of RunManager.GenerateRooms

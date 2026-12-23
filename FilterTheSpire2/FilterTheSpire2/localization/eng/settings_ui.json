@@ -447,11 +447,11 @@
   "FILTERTHESPIRE2-DARV_OPTIONS.VelvetChoker": "Velvet Choker",
 
   "FILTERTHESPIRE2-COMMON_RELIC.title": "First common relic",
-  "FILTERTHESPIRE2-COMMON_RELIC.hover.desc": "Treasure chests affect the RNG and may make this incorrect",
+  "FILTERTHESPIRE2-COMMON_RELIC.hover.desc": "The first relic of this rarity from any source: elites, events or treasure chests. Character relics aren't listed because treasure chests never offer them",
   "FILTERTHESPIRE2-UNCOMMON_RELIC.title": "First uncommon relic",
-  "FILTERTHESPIRE2-UNCOMMON_RELIC.hover.desc": "Treasure chests affect the RNG and may make this incorrect",
+  "FILTERTHESPIRE2-UNCOMMON_RELIC.hover.desc": "The first relic of this rarity from any source: elites, events or treasure chests. Character relics aren't listed because treasure chests never offer them",
   "FILTERTHESPIRE2-RARE_RELIC.title": "First rare relic",
-  "FILTERTHESPIRE2-RARE_RELIC.hover.desc": "Treasure chests affect the RNG and may make this incorrect",
+  "FILTERTHESPIRE2-RARE_RELIC.hover.desc": "The first relic of this rarity from any source: elites, events or treasure chests. Character relics aren't listed because treasure chests never offer them",
   "FILTERTHESPIRE2-SHOP_RELIC.title": "First shop relic",
   
   "FILTERTHESPIRE2-RELIC_OPTIONS.AmethystAubergine": "Amethyst Aubergine",
