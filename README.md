@@ -11,7 +11,7 @@ The Steam workshop page is more likely to be accurate: https://steamcommunity.co
 5. Does not support multiplayer
 6. Many relics have conditional mid-run checks to see if they can spawn, this mod assumes you meet them, because this mod will not choose your path or know your deck at the time the relic would appear.
     - For example, Nonupeipe only adds Beautiful Bracelet to the pool if you have at least 4 cards to enchant with Swift, this mod assumes that you will
-    - Those conditions also change what the rest of that pool offers, so for the ancients' relics you can choose per condition: **Assume met** (the default), **Won't be met**, or **Either (guaranteed)**, which only keeps seeds that offer your relic both ways. The option appears under the ancient's relic when it can matter. "Either" finds fewer seeds for some relics (up to about 3x fewer for Nonupeipe's and Tanx's), and none fewer for others (e.g. Pael's Wing or Growth, Very Hot Cocoa).
+    - Those conditions also change what the rest of that pool offers. So for an ancient's other relics, the mod checks every combination of its conditions being met or not, and only keeps seeds that offer your relic in all of them. This finds fewer seeds for some relics (up to about 3x fewer for Nonupeipe's and Tanx's), and none fewer for others (e.g. Pael's Wing or Growth, Very Hot Cocoa).
 7. English support only so far
 
 <img width="1517" height="1225" alt="image" src="https://github.com/user-attachments/assets/0a4b09d6-bd86-49f9-bd0b-4992565a06e5" />

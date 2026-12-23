@@ -123,41 +123,17 @@ public class FilterTheSpire2Config : SimpleModConfig
     [ConfigVisibleIf(nameof(ShouldShowSeaGlassCharacters))]
     public static CharacterOptions SeaGlassCharacter { get; set; } = CharacterOptions.Any;
 
-    [ConfigVisibleIf(nameof(ShouldShowOrobasTouchCondition))]
-    [ConfigHoverTip]
-    [ConfigDropdownOverrideLocalization("CONDITION_ASSUMPTION")]
-    public static ConditionAssumption OrobasTouchCondition { get; set; } = ConditionAssumption.AssumeMet;
 
-    [ConfigVisibleIf(nameof(ShouldShowOrobasToothCondition))]
-    [ConfigHoverTip]
-    [ConfigDropdownOverrideLocalization("CONDITION_ASSUMPTION")]
-    public static ConditionAssumption OrobasToothCondition { get; set; } = ConditionAssumption.AssumeMet;
 
     [ConfigVisibleIf(nameof(Act2Ancient), Ancient.Pael)]
     public static PaelOptions PaelOptions { get; set; } = PaelOptions.Any;
 
-    [ConfigVisibleIf(nameof(ShouldShowPaelClawCondition))]
-    [ConfigHoverTip]
-    [ConfigDropdownOverrideLocalization("CONDITION_ASSUMPTION")]
-    public static ConditionAssumption PaelClawCondition { get; set; } = ConditionAssumption.AssumeMet;
 
-    [ConfigVisibleIf(nameof(ShouldShowPaelToothCondition))]
-    [ConfigHoverTip]
-    [ConfigDropdownOverrideLocalization("CONDITION_ASSUMPTION")]
-    public static ConditionAssumption PaelToothCondition { get; set; } = ConditionAssumption.AssumeMet;
 
-    [ConfigVisibleIf(nameof(ShouldShowPaelLegionCondition))]
-    [ConfigHoverTip]
-    [ConfigDropdownOverrideLocalization("CONDITION_ASSUMPTION")]
-    public static ConditionAssumption PaelLegionCondition { get; set; } = ConditionAssumption.AssumeMet;
 
     [ConfigVisibleIf(nameof(Act2Ancient), Ancient.Tezcatara)]
     public static TezcataraOptions TezcataraOptions { get; set; } = TezcataraOptions.Any;
 
-    [ConfigVisibleIf(nameof(ShouldShowTezcataraSoupCondition))]
-    [ConfigHoverTip]
-    [ConfigDropdownOverrideLocalization("CONDITION_ASSUMPTION")]
-    public static ConditionAssumption TezcataraSoupCondition { get; set; } = ConditionAssumption.AssumeMet;
     
     [ConfigSection("Act3Section")]
     public static ActLocations Act3Location { get; set; } = ActLocations.Any;
@@ -180,18 +156,10 @@ public class FilterTheSpire2Config : SimpleModConfig
     [ConfigVisibleIf(nameof(Act3Ancient), Ancient.Nonupeipe)]
     public static NonupeipeOptions NonupeipeOptions { get; set; } = NonupeipeOptions.Any;
 
-    [ConfigVisibleIf(nameof(ShouldShowNonupeipeBraceletCondition))]
-    [ConfigHoverTip]
-    [ConfigDropdownOverrideLocalization("CONDITION_ASSUMPTION")]
-    public static ConditionAssumption NonupeipeBraceletCondition { get; set; } = ConditionAssumption.AssumeMet;
 
     [ConfigVisibleIf(nameof(Act3Ancient), Ancient.Tanx)]
     public static TanxOptions TanxOptions { get; set; } = TanxOptions.Any;
 
-    [ConfigVisibleIf(nameof(ShouldShowTanxBoomerangCondition))]
-    [ConfigHoverTip]
-    [ConfigDropdownOverrideLocalization("CONDITION_ASSUMPTION")]
-    public static ConditionAssumption TanxBoomerangCondition { get; set; } = ConditionAssumption.AssumeMet;
 
     [ConfigVisibleIf(nameof(Act3Ancient), Ancient.Vakuu)]
     public static VakuuOptions VakuuOptions { get; set; } = VakuuOptions.Any;
@@ -304,51 +272,6 @@ public class FilterTheSpire2Config : SimpleModConfig
                  (NeowsBonesRelicOption1 == option || NeowsBonesRelicOption2 == option)));
     }
     
-    /// <summary>The ancient-condition settings, as the ancient filters take them.</summary>
-    public static AncientConditionSettings GetAncientConditionSettings() => new(
-        new Dictionary<AncientCondition, ConditionAssumption>
-        {
-            [AncientCondition.BeautifulBracelet] = NonupeipeBraceletCondition,
-            [AncientCondition.TriBoomerang] = TanxBoomerangCondition,
-            [AncientCondition.PaelsClaw] = PaelClawCondition,
-            [AncientCondition.PaelsTooth] = PaelToothCondition,
-            [AncientCondition.PaelsLegion] = PaelLegionCondition,
-            [AncientCondition.NutritiousSoup] = TezcataraSoupCondition,
-            [AncientCondition.TouchOfOrobas] = OrobasTouchCondition,
-            [AncientCondition.ArchaicTooth] = OrobasToothCondition,
-        });
-
-    // A condition row only shows when it can change whether the wanted relic is offered: the
-    // wanted relic is in the same pool as the conditional one, and is not that relic itself.
-
-    private static bool ShouldShowOrobasTouchCondition() =>
-        Act2Ancient == Ancient.Orobas && OrobasOptions == OrobasOptions.ArchaicTooth;
-
-    private static bool ShouldShowOrobasToothCondition() =>
-        Act2Ancient == Ancient.Orobas && OrobasOptions == OrobasOptions.TouchOfOrobas;
-
-    private static bool ShouldShowPaelClawCondition() =>
-        Act2Ancient == Ancient.Pael &&
-        PaelOptions is PaelOptions.PaelsWing or PaelOptions.PaelsTooth or PaelOptions.PaelsGrowth;
-
-    private static bool ShouldShowPaelToothCondition() =>
-        Act2Ancient == Ancient.Pael &&
-        PaelOptions is PaelOptions.PaelsWing or PaelOptions.PaelsClaw or PaelOptions.PaelsGrowth;
-
-    private static bool ShouldShowPaelLegionCondition() =>
-        Act2Ancient == Ancient.Pael && PaelOptions is PaelOptions.PaelsEye or PaelOptions.PaelsBlood;
-
-    private static bool ShouldShowTezcataraSoupCondition() =>
-        Act2Ancient == Ancient.Tezcatara &&
-        TezcataraOptions is TezcataraOptions.VeryHotCocoa or TezcataraOptions.YummyCookie;
-
-    private static bool ShouldShowNonupeipeBraceletCondition() =>
-        Act3Ancient == Ancient.Nonupeipe &&
-        NonupeipeOptions is not (NonupeipeOptions.Any or NonupeipeOptions.BeautifulBracelet);
-
-    private static bool ShouldShowTanxBoomerangCondition() =>
-        Act3Ancient == Ancient.Tanx && TanxOptions is not (TanxOptions.Any or TanxOptions.TriBoomerang);
-
     private static bool ShouldShowSeaGlassCharacters()
     {
         return Character != CharacterOptions.Any && 

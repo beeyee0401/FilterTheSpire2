@@ -5,7 +5,7 @@ namespace FilterTheSpire2.Code.Ancients.Filtering;
 
 /// <summary>
 /// Builds the pool variants an ancient filter must check: one per condition scenario
-/// (see <see cref="AncientConditionSettings.Scenarios"/>), with duplicates dropped.
+/// (see <see cref="ConditionScenarios.All"/>), with duplicates dropped.
 ///
 /// Why only the wanted relic's pool matters: each pool costs the ancient's stream exactly one draw
 /// however long it is (<c>NextItem</c> is one <c>NextInt</c>; <c>UnstableShuffle</c> seeds its own
@@ -16,7 +16,6 @@ internal static class OptionVariants
 {
     /// <summary>Variants of an ancient with several pools, each picked from separately.</summary>
     public static IReadOnlyList<ImmutableArray<ImmutableArray<T>>> ForPools<T>(
-        AncientConditionSettings settings,
         IReadOnlyList<AncientCondition> conditions,
         AncientCondition? ownCondition,
         Func<ConditionScenario, ImmutableArray<ImmutableArray<T>>> build,
@@ -25,7 +24,7 @@ internal static class OptionVariants
         var seen = new HashSet<string>();
         var variants = new List<ImmutableArray<ImmutableArray<T>>>();
 
-        foreach (var scenario in settings.Scenarios(conditions, ownCondition))
+        foreach (var scenario in ConditionScenarios.All(conditions, ownCondition))
         {
             var pools = build(scenario);
             var holding = pools.FirstOrDefault(p => p.Contains(wanted));
@@ -41,7 +40,6 @@ internal static class OptionVariants
 
     /// <summary>Variants of an ancient with a single shuffled pool.</summary>
     public static IReadOnlyList<ImmutableArray<T>> ForSinglePool<T>(
-        AncientConditionSettings settings,
         AncientCondition condition,
         T conditionalOption,
         ImmutableArray<T> withoutConditional,
@@ -49,7 +47,7 @@ internal static class OptionVariants
     {
         AncientCondition? own = wanted.Equals(conditionalOption) ? condition : null;
 
-        return settings.Scenarios([condition], own)
+        return ConditionScenarios.All([condition], own)
             .Select(s => s.IsMet(condition) ? withoutConditional.Add(conditionalOption) : withoutConditional)
             .ToList();
     }

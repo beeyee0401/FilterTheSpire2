@@ -65,8 +65,7 @@ public class Orobas : AbstractAncient
     /// one. Only list 3 has conditions, and it is picked from last, so for a relic in lists 1 or 2
     /// one version is enough. Shared with the GPU search.
     /// </summary>
-    public static IReadOnlyList<ImmutableArray<OrobasOptions>> GetList3Variants(
-        AncientConditionSettings conditions, OrobasOptions wanted)
+    public static IReadOnlyList<ImmutableArray<OrobasOptions>> GetList3Variants(OrobasOptions wanted)
     {
         if (!List3.Contains(wanted))
         {
@@ -77,7 +76,7 @@ public class Orobas : AbstractAncient
             ? AncientCondition.TouchOfOrobas
             : AncientCondition.ArchaicTooth;
 
-        return conditions.Scenarios([AncientCondition.TouchOfOrobas, AncientCondition.ArchaicTooth], own)
+        return ConditionScenarios.All([AncientCondition.TouchOfOrobas, AncientCondition.ArchaicTooth], own)
             .Select(BuildList3)
             .ToList();
     }
@@ -110,7 +109,7 @@ public class Orobas : AbstractAncient
             return true;
         }
 
-        foreach (var list3 in GetList3Variants(Conditions, relic))
+        foreach (var list3 in GetList3Variants(relic))
         {
             if (!Offers(seed, relic, list3))
             {

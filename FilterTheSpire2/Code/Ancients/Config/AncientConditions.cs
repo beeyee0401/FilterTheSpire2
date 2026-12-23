@@ -1,23 +1,4 @@
-using System.Collections.Immutable;
-
 namespace FilterTheSpire2.Code.Ancients.Config;
-
-/// <summary>
-/// What the player expects about one of the mid-run conditions that decide whether an ancient
-/// adds a relic to its pool. Adding (or not adding) the relic changes which OTHER relics the same
-/// pool offers, so this matters even when the wanted relic is not the conditional one.
-/// </summary>
-public enum ConditionAssumption
-{
-    /// <summary>The condition will hold (the mod's long-standing assumption).</summary>
-    AssumeMet,
-
-    /// <summary>The condition will not hold.</summary>
-    NotMet,
-
-    /// <summary>Unknown: only accept seeds that offer the wanted relic either way.</summary>
-    Either
-}
 
 /// <summary>
 /// The conditions, as the game checks them in each ancient's <c>GenerateInitialOptions</c>.
@@ -50,37 +31,20 @@ public enum AncientCondition
 }
 
 /// <summary>
-/// The assumption for every <see cref="AncientCondition"/>. Turns them into the concrete
-/// scenarios (which conditions hold) an ancient filter has to check: a seed passes only if the
-/// wanted relic is offered in every scenario.
+/// The scenarios (which conditions hold) an ancient filter checks. Whether a condition will hold
+/// is up to how the run goes, so every combination is checked and a seed passes only if the wanted
+/// relic is offered in all of them.
 /// </summary>
-public sealed class AncientConditionSettings
+public static class ConditionScenarios
 {
-    private readonly ImmutableDictionary<AncientCondition, ConditionAssumption> _assumptions;
-
-    /// <summary>Every condition assumed met: the behaviour before these settings existed.</summary>
-    public static AncientConditionSettings Default { get; } = new(ImmutableDictionary<AncientCondition, ConditionAssumption>.Empty);
-
-    public AncientConditionSettings(IReadOnlyDictionary<AncientCondition, ConditionAssumption> assumptions)
-    {
-        _assumptions = assumptions.ToImmutableDictionary();
-    }
-
-    public ConditionAssumption Get(AncientCondition condition) =>
-        _assumptions.TryGetValue(condition, out var a) ? a : ConditionAssumption.AssumeMet;
-
-    public AncientConditionSettings With(AncientCondition condition, ConditionAssumption assumption) =>
-        new(_assumptions.SetItem(condition, assumption));
-
     /// <summary>
-    /// Every combination of the given conditions the search must hold up under: one value for a
-    /// condition assumed met or not met, both for "either". The first scenario is always the one
-    /// closest to "everything met".
+    /// Every combination of <paramref name="conditions"/> being met or not. The first scenario is
+    /// always "everything met".
     ///
     /// <paramref name="ownCondition"/> is the condition that adds the wanted relic itself, if any:
     /// wanting that relic means planning to meet it, so it is always treated as met.
     /// </summary>
-    public IReadOnlyList<ConditionScenario> Scenarios(
+    public static IReadOnlyList<ConditionScenario> All(
         IReadOnlyList<AncientCondition> conditions,
         AncientCondition? ownCondition = null)
     {
@@ -88,13 +52,12 @@ public sealed class AncientConditionSettings
 
         foreach (var condition in conditions)
         {
-            var assumption = condition == ownCondition ? ConditionAssumption.AssumeMet : Get(condition);
             var next = new List<ConditionScenario>();
 
             foreach (var s in scenarios)
             {
-                if (assumption != ConditionAssumption.NotMet) next.Add(s.WithMet(condition));
-                if (assumption != ConditionAssumption.AssumeMet) next.Add(s);
+                next.Add(s.WithMet(condition));
+                if (condition != ownCondition) next.Add(s);
             }
 
             scenarios = next;

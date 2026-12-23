@@ -1,11 +1,16 @@
+using System.Collections.Immutable;
 using FilterTheSpire2.Code.Ancients.Config;
 using FilterTheSpire2.Code.Ancients.Filtering;
+using FilterTheSpire2.Code.Helpers;
+using MegaCrit.Sts2.Core.Extensions;
 
 namespace FilterTheSpire2Tests.AncientTests;
 
 /// <summary>
-/// The "assume met / not met / either" settings for the ancients' conditional relics. These need
-/// no known seeds: they check the settings against each other over many random seeds.
+/// The ancients' conditional relics. Whether a condition will hold is up to the run, so every
+/// filter checks every combination of its pool's conditions and only accepts a seed that offers
+/// the wanted relic in all of them. These need no known seeds: they compare the filters with a
+/// direct simulation of each combination over many random seeds.
 /// </summary>
 [TestClass]
 public class AncientConditionTests
@@ -18,48 +23,29 @@ public class AncientConditionTests
         return Enumerable.Range(0, count).Select(_ => (ulong)random.NextInt64()).ToArray();
     }
 
-    private static AncientConditionSettings All(ConditionAssumption assumption) =>
-        new(Enum.GetValues<AncientCondition>().ToDictionary(c => c, _ => assumption));
-
-    private static T Make<T>(AncientConditionSettings conditions) where T : AbstractAncient, new() =>
-        new() { Conditions = conditions };
+    private static ConditionScenario Met(params AncientCondition[] conditions) =>
+        conditions.Aggregate(ConditionScenario.None, (s, c) => s.WithMet(c));
 
     // ---- scenarios -----------------------------------------------------------------------
 
     [TestMethod]
-    public void Scenarios_DefaultIsOneScenarioWithEverythingMet()
+    public void Scenarios_EveryCombinationWithEverythingMetFirst()
     {
-        var scenarios = AncientConditionSettings.Default.Scenarios(
-            [AncientCondition.PaelsClaw, AncientCondition.PaelsTooth]);
+        var scenarios = ConditionScenarios.All([AncientCondition.PaelsClaw, AncientCondition.PaelsTooth]);
 
-        Assert.HasCount(1, scenarios);
-        Assert.IsTrue(scenarios[0].IsMet(AncientCondition.PaelsClaw));
-        Assert.IsTrue(scenarios[0].IsMet(AncientCondition.PaelsTooth));
-    }
-
-    [TestMethod]
-    public void Scenarios_EitherDoublesAndNotMetClears()
-    {
-        var settings = AncientConditionSettings.Default
-            .With(AncientCondition.PaelsClaw, ConditionAssumption.Either)
-            .With(AncientCondition.PaelsTooth, ConditionAssumption.NotMet);
-
-        var scenarios = settings.Scenarios([AncientCondition.PaelsClaw, AncientCondition.PaelsTooth]);
-
-        Assert.HasCount(2, scenarios);
-        Assert.IsTrue(scenarios[0].IsMet(AncientCondition.PaelsClaw), "first scenario is the most-met one");
-        Assert.IsFalse(scenarios[1].IsMet(AncientCondition.PaelsClaw));
-        Assert.IsTrue(scenarios.All(s => !s.IsMet(AncientCondition.PaelsTooth)));
+        Assert.HasCount(4, scenarios);
+        Assert.AreEqual(Met(AncientCondition.PaelsClaw, AncientCondition.PaelsTooth), scenarios[0]);
+        Assert.HasCount(4, scenarios.Distinct().ToList());
     }
 
     [TestMethod]
     public void Scenarios_OwnConditionIsAlwaysMet()
     {
-        var scenarios = All(ConditionAssumption.NotMet)
-            .Scenarios([AncientCondition.BeautifulBracelet], AncientCondition.BeautifulBracelet);
+        var scenarios = ConditionScenarios.All(
+            [AncientCondition.TouchOfOrobas, AncientCondition.ArchaicTooth], AncientCondition.ArchaicTooth);
 
-        Assert.HasCount(1, scenarios);
-        Assert.IsTrue(scenarios[0].IsMet(AncientCondition.BeautifulBracelet));
+        Assert.HasCount(2, scenarios);
+        Assert.IsTrue(scenarios.All(s => s.IsMet(AncientCondition.ArchaicTooth)));
     }
 
     // ---- pool versions -------------------------------------------------------------------
@@ -67,14 +53,11 @@ public class AncientConditionTests
     [TestMethod]
     public void Nonupeipe_PoolVersions()
     {
-        Assert.HasCount(10, Nonupeipe.GetOptionVariants(AncientConditionSettings.Default, NonupeipeOptions.Glitter)[0]);
-        Assert.HasCount(9, Nonupeipe.GetOptionVariants(All(ConditionAssumption.NotMet), NonupeipeOptions.Glitter)[0]);
-
-        var either = Nonupeipe.GetOptionVariants(All(ConditionAssumption.Either), NonupeipeOptions.Glitter);
-        CollectionAssert.AreEqual(new[] { 10, 9 }, either.Select(v => v.Length).ToArray());
+        CollectionAssert.AreEqual(
+            new[] { 10, 9 }, Nonupeipe.GetOptionVariants(NonupeipeOptions.Glitter).Select(v => v.Length).ToArray());
 
         // Wanting the bracelet itself means meeting its condition.
-        Assert.HasCount(1, Nonupeipe.GetOptionVariants(All(ConditionAssumption.Either), NonupeipeOptions.BeautifulBracelet));
+        Assert.HasCount(1, Nonupeipe.GetOptionVariants(NonupeipeOptions.BeautifulBracelet));
     }
 
     [TestMethod]
@@ -85,7 +68,7 @@ public class AncientConditionTests
             new[] { PaelOptions.PaelsWing, PaelOptions.PaelsWing, PaelOptions.PaelsGrowth }, none[1].ToArray());
         CollectionAssert.AreEqual(new[] { PaelOptions.PaelsEye, PaelOptions.PaelsBlood }, none[2].ToArray());
 
-        var claw = Pael.BuildOptionLists(ConditionScenario.None.WithMet(AncientCondition.PaelsClaw));
+        var claw = Pael.BuildOptionLists(Met(AncientCondition.PaelsClaw));
         CollectionAssert.AreEqual(
             new[] { PaelOptions.PaelsWing, PaelOptions.PaelsClaw, PaelOptions.PaelsWing, PaelOptions.PaelsClaw, PaelOptions.PaelsGrowth },
             claw[1].ToArray());
@@ -102,119 +85,156 @@ public class AncientConditionTests
     [TestMethod]
     public void Pael_VersionsOnlyMultiplyForTheWantedPool()
     {
-        var either = All(ConditionAssumption.Either);
-
-        Assert.HasCount(4, Pael.GetOptionVariants(either, PaelOptions.PaelsWing), "Claw and Tooth, each in or out");
-        Assert.HasCount(2, Pael.GetOptionVariants(either, PaelOptions.PaelsClaw), "Claw is in; Tooth in or out");
-        Assert.HasCount(2, Pael.GetOptionVariants(either, PaelOptions.PaelsEye), "Legion in or out");
-        Assert.HasCount(1, Pael.GetOptionVariants(either, PaelOptions.PaelsFlesh), "pool 1 has no conditions");
+        Assert.HasCount(4, Pael.GetOptionVariants(PaelOptions.PaelsWing), "Claw and Tooth, each in or out");
+        Assert.HasCount(2, Pael.GetOptionVariants(PaelOptions.PaelsClaw), "Claw is in; Tooth in or out");
+        Assert.HasCount(2, Pael.GetOptionVariants(PaelOptions.PaelsEye), "Legion in or out");
+        Assert.HasCount(1, Pael.GetOptionVariants(PaelOptions.PaelsFlesh), "pool 1 has no conditions");
     }
 
     [TestMethod]
     public void Orobas_ListThreeVersions()
     {
-        var touchGone = AncientConditionSettings.Default.With(AncientCondition.TouchOfOrobas, ConditionAssumption.NotMet);
-        var touchEither = AncientConditionSettings.Default.With(AncientCondition.TouchOfOrobas, ConditionAssumption.Either);
+        var tooth = Orobas.GetList3Variants(OrobasOptions.ArchaicTooth);
+        Assert.HasCount(2, tooth);
+        CollectionAssert.AreEqual(new[] { OrobasOptions.TouchOfOrobas, OrobasOptions.ArchaicTooth }, tooth[0].ToArray());
+        CollectionAssert.AreEqual(new[] { OrobasOptions.ArchaicTooth }, tooth[1].ToArray());
 
-        CollectionAssert.AreEqual(
-            new[] { OrobasOptions.ArchaicTooth },
-            Orobas.GetList3Variants(touchGone, OrobasOptions.ArchaicTooth).Single().ToArray());
-        Assert.HasCount(2, Orobas.GetList3Variants(touchEither, OrobasOptions.ArchaicTooth));
-        Assert.HasCount(1, Orobas.GetList3Variants(touchEither, OrobasOptions.GlassEye), "list 3 comes after list 1");
+        Assert.HasCount(1, Orobas.GetList3Variants(OrobasOptions.GlassEye), "list 3 comes after list 1");
         CollectionAssert.AreEqual(
             new[] { Orobas.LockedList3Option }, Orobas.BuildList3(ConditionScenario.None).ToArray());
     }
 
     // ---- results -------------------------------------------------------------------------
 
-    /// <summary>"Assume met" is the old behaviour; "either" accepts exactly the seeds both other settings accept.</summary>
-    private static void AssertSettingsAgree<TAncient, TOption>(TOption wanted, int minimumEitherHits)
-        where TAncient : AbstractAncient, new()
+    /// <summary>One pick per list, in order, as the game's Pael and Tezcatara do.</summary>
+    private static bool PicksOffer<T>(ulong seed, string id, ImmutableArray<ImmutableArray<T>> lists, T wanted)
+        where T : Enum
+    {
+        var rng = RngHelper.GetEventRng(seed, id);
+        return lists.Any(list => rng.NextItem(list.ToList())!.Equals(wanted));
+    }
+
+    /// <summary>Shuffle the pool and offer the first three, as the game's Nonupeipe and Tanx do.</summary>
+    private static bool ShuffleOffers<T>(ulong seed, string id, IEnumerable<T> pool, T wanted) where T : Enum
+    {
+        var list = pool.ToList();
+        list.UnstableShuffle(RngHelper.GetEventRng(seed, id));
+        return list.Take(3).Contains(wanted);
+    }
+
+    private static void AssertEveryScenario<TOption>(
+        AbstractAncient ancient, TOption wanted, Func<ulong, bool> offeredInEveryScenario, int minimumHits)
         where TOption : Enum
     {
-        var legacy = new TAncient();
-        var met = Make<TAncient>(All(ConditionAssumption.AssumeMet));
-        var notMet = Make<TAncient>(All(ConditionAssumption.NotMet));
-        var either = Make<TAncient>(All(ConditionAssumption.Either));
-        var eitherHits = 0;
-
+        var hits = 0;
         foreach (var seed in Seeds)
         {
-            var m = met.CheckOptions(seed, wanted);
-            var n = notMet.CheckOptions(seed, wanted);
-            var e = either.CheckOptions(seed, wanted);
-
-            Assert.AreEqual(legacy.CheckOptions(seed, wanted), m, $"{wanted} seed {seed}: assume met vs default");
-            Assert.AreEqual(m && n, e, $"{wanted} seed {seed}: either should be met AND not met");
-            if (e) eitherHits++;
+            var expected = offeredInEveryScenario(seed);
+            Assert.AreEqual(expected, ancient.CheckOptions(seed, wanted), $"{wanted} seed {seed}");
+            if (expected) hits++;
         }
 
-        Assert.IsGreaterThanOrEqualTo(minimumEitherHits, eitherHits, $"{wanted}: either accepted too few seeds to prove much");
+        Assert.IsGreaterThanOrEqualTo(minimumHits, hits, $"{wanted}: too few accepted seeds to prove much");
     }
 
     [TestMethod]
-    public void Nonupeipe_EitherIsBothSettings()
+    public void Nonupeipe_RelicMustBeOfferedWithAndWithoutTheBracelet()
     {
-        foreach (var relic in Nonupeipe.BaseOptions) AssertSettingsAgree<Nonupeipe, NonupeipeOptions>(relic, 100);
+        foreach (var relic in Nonupeipe.BaseOptions)
+        {
+            AssertEveryScenario(new Nonupeipe(), relic, seed =>
+                ShuffleOffers(seed, Nonupeipe.AncientId, Nonupeipe.Options, relic) &&
+                ShuffleOffers(seed, Nonupeipe.AncientId, Nonupeipe.BaseOptions, relic), 100);
+        }
     }
 
     [TestMethod]
-    public void Tanx_EitherIsBothSettings()
+    public void Tanx_RelicMustBeOfferedWithAndWithoutTheBoomerang()
     {
-        foreach (var relic in Tanx.BaseOptions) AssertSettingsAgree<Tanx, TanxOptions>(relic, 100);
+        foreach (var relic in Tanx.BaseOptions)
+        {
+            AssertEveryScenario(new Tanx(), relic, seed =>
+                ShuffleOffers(seed, Tanx.AncientId, Tanx.Options, relic) &&
+                ShuffleOffers(seed, Tanx.AncientId, Tanx.BaseOptions, relic), 100);
+        }
     }
 
     [TestMethod]
-    public void Pael_EitherIsBothSettings()
+    public void ConditionalRelicItselfOnlyNeedsItsConditionMet()
     {
+        AssertEveryScenario(new Tanx(), TanxOptions.TriBoomerang,
+            seed => ShuffleOffers(seed, Tanx.AncientId, Tanx.Options, TanxOptions.TriBoomerang), 100);
+        AssertEveryScenario(new Nonupeipe(), NonupeipeOptions.BeautifulBracelet,
+            seed => ShuffleOffers(seed, Nonupeipe.AncientId, Nonupeipe.Options, NonupeipeOptions.BeautifulBracelet), 100);
+    }
+
+    [TestMethod]
+    public void Pael_RelicMustBeOfferedInAllFourPoolTwoVersions()
+    {
+        var conditions = Pael.PoolConditions;
+        var everyCombination = Enumerable.Range(0, 1 << conditions.Length)
+            .Select(mask => Met(conditions.Where((_, i) => (mask & (1 << i)) != 0).ToArray()))
+            .Select(Pael.BuildOptionLists)
+            .ToList();
+
         foreach (var relic in new[] { PaelOptions.PaelsWing, PaelOptions.PaelsGrowth, PaelOptions.PaelsEye, PaelOptions.PaelsBlood, PaelOptions.PaelsHorn })
-            AssertSettingsAgree<Pael, PaelOptions>(relic, 100);
+        {
+            AssertEveryScenario(new Pael(), relic,
+                seed => everyCombination.All(lists => PicksOffer(seed, Pael.AncientId, lists, relic)), 100);
+        }
     }
 
     [TestMethod]
-    public void Tezcatara_EitherIsBothSettings()
+    public void Tezcatara_RelicMustBeOfferedWithAndWithoutTheSoup()
     {
+        var withSoup = Tezcatara.BuildOptionLists(Met(AncientCondition.NutritiousSoup));
+        var withoutSoup = Tezcatara.BuildOptionLists(ConditionScenario.None);
+
         foreach (var relic in new[] { TezcataraOptions.VeryHotCocoa, TezcataraOptions.YummyCookie, TezcataraOptions.Storybook })
-            AssertSettingsAgree<Tezcatara, TezcataraOptions>(relic, 100);
+        {
+            AssertEveryScenario(new Tezcatara(), relic, seed =>
+                PicksOffer(seed, Tezcatara.AncientId, withSoup, relic) &&
+                PicksOffer(seed, Tezcatara.AncientId, withoutSoup, relic), 100);
+        }
     }
 
     /// <summary>
     /// One pick from a list scales a single draw by the list's length, so a relic early in the list
-    /// is offered for the same draws whether or not a relic is appended after it: "either" costs
-    /// nothing for these.
+    /// is offered for the same draws whether or not a relic is appended after it: checking every
+    /// combination costs nothing for these.
     /// </summary>
     [TestMethod]
-    public void PickedFirstEntries_EitherLosesNoSeeds()
+    public void PickedFirstEntries_LoseNoSeeds()
     {
-        var either = All(ConditionAssumption.Either);
-        var pael = new Pael { Conditions = either };
-        var tezcatara = new Tezcatara { Conditions = either };
-        var legacyPael = new Pael();
-        var legacyTezcatara = new Tezcatara();
+        var allMet = Pael.BuildOptionLists(Met(Pael.PoolConditions.ToArray()));
+        var soup = Tezcatara.BuildOptionLists(Met(AncientCondition.NutritiousSoup));
 
         foreach (var seed in Seeds)
         {
-            Assert.AreEqual(legacyPael.CheckOptions(seed, PaelOptions.PaelsWing), pael.CheckOptions(seed, PaelOptions.PaelsWing));
-            Assert.AreEqual(legacyPael.CheckOptions(seed, PaelOptions.PaelsGrowth), pael.CheckOptions(seed, PaelOptions.PaelsGrowth));
-            Assert.AreEqual(legacyPael.CheckOptions(seed, PaelOptions.PaelsEye), pael.CheckOptions(seed, PaelOptions.PaelsEye));
-            Assert.AreEqual(legacyTezcatara.CheckOptions(seed, TezcataraOptions.VeryHotCocoa), tezcatara.CheckOptions(seed, TezcataraOptions.VeryHotCocoa));
+            foreach (var relic in new[] { PaelOptions.PaelsWing, PaelOptions.PaelsGrowth, PaelOptions.PaelsEye })
+            {
+                Assert.AreEqual(PicksOffer(seed, Pael.AncientId, allMet, relic), new Pael().CheckOptions(seed, relic));
+            }
+
+            Assert.AreEqual(
+                PicksOffer(seed, Tezcatara.AncientId, soup, TezcataraOptions.VeryHotCocoa),
+                new Tezcatara().CheckOptions(seed, TezcataraOptions.VeryHotCocoa));
         }
     }
 
     [TestMethod]
-    public void Orobas_OnlyRelicLeftInListThreeIsAlwaysOffered()
+    public void Orobas_ArchaicToothNeedsOfferingAlongsideTouch()
     {
-        var orobas = new Orobas
+        // Without Touch of Orobas, Archaic Tooth is list 3's only entry and always offered, so only
+        // the version with both relics can reject a seed.
+        var orobas = new Orobas();
+        var rejected = 0;
+        foreach (var seed in Seeds)
         {
-            Conditions = AncientConditionSettings.Default.With(AncientCondition.TouchOfOrobas, ConditionAssumption.NotMet)
-        };
-
-        foreach (var seed in Seeds.Take(500))
-        {
-            Assert.IsTrue(orobas.CheckOptions(seed, OrobasOptions.ArchaicTooth), $"seed {seed}");
-            Assert.IsFalse(orobas.CheckOptions(seed, OrobasOptions.TouchOfOrobas) &&
-                           !new Orobas().CheckOptions(seed, OrobasOptions.TouchOfOrobas),
-                "wanting Touch of Orobas treats its own condition as met");
+            if (!orobas.CheckOptions(seed, OrobasOptions.ArchaicTooth)) rejected++;
         }
+
+        Assert.IsTrue(rejected > Seeds.Length / 4 && rejected < Seeds.Length * 3 / 4,
+            $"about half the seeds pick Touch of Orobas from list 3; rejected {rejected} of {Seeds.Length}");
     }
 }

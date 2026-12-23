@@ -33,9 +33,8 @@ public class Tezcatara : AbstractAncient
 
     /// <summary>The pool sets to check for <paramref name="wanted"/>; it must be offered from every one. Shared with the GPU search.</summary>
     public static IReadOnlyList<ImmutableArray<ImmutableArray<TezcataraOptions>>> GetOptionVariants(
-        AncientConditionSettings conditions, TezcataraOptions wanted) =>
+        TezcataraOptions wanted) =>
         OptionVariants.ForPools(
-            conditions,
             [AncientCondition.NutritiousSoup],
             wanted == TezcataraOptions.NutritiousSoup ? AncientCondition.NutritiousSoup : null,
             BuildOptionLists,
@@ -48,7 +47,7 @@ public class Tezcatara : AbstractAncient
             return true;
         }
 
-        foreach (var optionLists in GetOptionVariants(Conditions, relic))
+        foreach (var optionLists in GetOptionVariants(relic))
         {
             var rng = RngHelper.GetEventRng(seed, Id!);
             var offered = false;

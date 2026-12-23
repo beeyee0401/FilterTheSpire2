@@ -37,8 +37,8 @@ public class Tanx : AbstractAncient
     }
 
     /// <summary>The pools to check for <paramref name="wanted"/>; it must be offered from every one. Shared with the GPU search.</summary>
-    public static IReadOnlyList<ImmutableArray<TanxOptions>> GetOptionVariants(AncientConditionSettings conditions, TanxOptions wanted) =>
-        OptionVariants.ForSinglePool(conditions, AncientCondition.TriBoomerang, ConditionalOption, BaseOptions, wanted);
+    public static IReadOnlyList<ImmutableArray<TanxOptions>> GetOptionVariants(TanxOptions wanted) =>
+        OptionVariants.ForSinglePool(AncientCondition.TriBoomerang, ConditionalOption, BaseOptions, wanted);
 
     public override bool CheckOptions(ulong seed, Enum? relicOption)
     {
@@ -47,7 +47,7 @@ public class Tanx : AbstractAncient
             return true;
         }
 
-        foreach (var variant in GetOptionVariants(Conditions, relic))
+        foreach (var variant in GetOptionVariants(relic))
         {
             var rng = RngHelper.GetEventRng(seed, Id!);
             var list = variant.ToList();

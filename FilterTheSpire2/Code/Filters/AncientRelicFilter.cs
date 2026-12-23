@@ -9,8 +9,7 @@ namespace FilterTheSpire2.Code.Filters;
 public class AncientRelicFilter(
     Ancient selectedAncient,
     Enum? relicOption,
-    int actNum,
-    AncientConditionSettings? conditions = null) : IFilter
+    int actNum) : IFilter
 {
     public Ancient SelectedAncient => selectedAncient;
 
@@ -18,9 +17,6 @@ public class AncientRelicFilter(
     public Enum? RelicOption => relicOption;
 
     public int ActNum => actNum;
-
-    /// <summary>What to assume about the conditions that add relics to the ancient's pools.</summary>
-    public AncientConditionSettings Conditions { get; } = conditions ?? AncientConditionSettings.Default;
 
     public bool IsSeedValid(SeedSearchRequest request, string seed)
     {
@@ -46,7 +42,7 @@ public class AncientRelicFilter(
                 return true;
             }
 
-            var ancient = AncientFactory.GetAncient(selectedAncient, actNum, Conditions);
+            var ancient = AncientFactory.GetAncient(selectedAncient, actNum);
             return ancient.CheckOptions(seedLong, relicOption);
         }
 

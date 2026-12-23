@@ -50,7 +50,7 @@ public class Pael : AbstractAncient
 
     /// <summary>The pool sets to check for <paramref name="wanted"/>; it must be offered from every one. Shared with the GPU search.</summary>
     public static IReadOnlyList<ImmutableArray<ImmutableArray<PaelOptions>>> GetOptionVariants(
-        AncientConditionSettings conditions, PaelOptions wanted)
+        PaelOptions wanted)
     {
         AncientCondition? own = wanted switch
         {
@@ -60,7 +60,7 @@ public class Pael : AbstractAncient
             _ => null
         };
 
-        return OptionVariants.ForPools(conditions, PoolConditions, own, BuildOptionLists, wanted);
+        return OptionVariants.ForPools(PoolConditions, own, BuildOptionLists, wanted);
     }
 
     public override bool CheckOptions(ulong seed, Enum? relicOption)
@@ -70,7 +70,7 @@ public class Pael : AbstractAncient
             return true;
         }
 
-        foreach (var optionLists in GetOptionVariants(Conditions, relic))
+        foreach (var optionLists in GetOptionVariants(relic))
         {
             if (!Offers(seed, optionLists, relic))
             {

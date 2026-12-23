@@ -7,7 +7,7 @@ using FilterTheSpire2Tests.FilterTests;
 namespace FilterTheSpire2Tests.AncientTests;
 
 /// <summary>
-/// The GPU ancient stages the plan builder makes for each condition setting, run on the host,
+/// The GPU ancient stages the plan builder makes for the conditional relics, run on the host,
 /// against the mod's real CPU ancient code (which uses the game's own RNG and shuffle). This is
 /// the same comparison the in-game self-test makes before it trusts a stage.
 /// </summary>
@@ -37,30 +37,23 @@ public class AncientConditionGpuPlanTests
     }
 
     [TestMethod]
-    public void GpuStagesMatchCpuForEveryConditionSetting()
+    public void GpuStagesMatchCpuForConditionalPools()
     {
-        foreach (var assumption in Enum.GetValues<ConditionAssumption>())
+        foreach (var (ancient, relic, act) in Targets())
         {
-            var settings = new AncientConditionSettings(
-                Enum.GetValues<AncientCondition>().ToDictionary(c => c, _ => assumption));
+            var filter = new AncientRelicFilter(ancient, relic, act);
+            var build = GpuPlanBuilder.Build(FilterTestHelpers.Request(filters: [filter]));
+            var check = build.Checks.Single();
+            var stage = check.Stage == GpuStageId.Ancient1 ? build.Plan.Ancient1 : build.Plan.Ancient2;
 
-            foreach (var (ancient, relic, act) in Targets())
+            Assert.AreNotEqual(0, stage.Kind, $"{relic}: no stage built");
+
+            foreach (var runSeed in RunSeeds)
             {
-                var filter = new AncientRelicFilter(ancient, relic, act, settings);
-                var build = GpuPlanBuilder.Build(FilterTestHelpers.Request(filters: [filter]));
-                var check = build.Checks.Single();
-                var stage = check.Stage == GpuStageId.Ancient1 ? build.Plan.Ancient1 : build.Plan.Ancient2;
-                var label = $"{relic} ({assumption})";
-
-                Assert.AreNotEqual(0, stage.Kind, $"{label}: no stage built");
-
-                foreach (var runSeed in RunSeeds)
-                {
-                    Assert.AreEqual(
-                        check.Cpu("", runSeed),
-                        GpuFilterStages.AncientOffers(runSeed, stage, build.Plan.ShuffleOneDraw),
-                        $"{label}: run seed {runSeed:X16}");
-                }
+                Assert.AreEqual(
+                    check.Cpu("", runSeed),
+                    GpuFilterStages.AncientOffers(runSeed, stage, build.Plan.ShuffleOneDraw),
+                    $"{relic}: run seed {runSeed:X16}");
             }
         }
     }

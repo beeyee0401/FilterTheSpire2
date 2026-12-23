@@ -152,7 +152,7 @@ public static class GpuPlanBuilder
             }
 
             var option = filter.RelicOption;
-            var cpu = AncientFactory.GetAncient(ancient, filter.ActNum, filter.Conditions);
+            var cpu = AncientFactory.GetAncient(ancient, filter.ActNum);
             var name = $"{ancient} offers {option}";
 
             if (ancient == Ancient.Neow)
@@ -178,7 +178,7 @@ public static class GpuPlanBuilder
                 continue; // only two slots; the CPU still applies any further filter
             }
 
-            var stage = BuildAncient(ancient, option, filter.ActNum, filter.Conditions, out var usesShuffle);
+            var stage = BuildAncient(ancient, option, filter.ActNum, out var usesShuffle);
             if (stage == null)
             {
                 continue;
@@ -219,7 +219,7 @@ public static class GpuPlanBuilder
     /// (<c>GetOptionVariants</c>), so both sides check the same versions.
     /// </remarks>
     private static GpuAncientStage? BuildAncient(
-        Ancient ancient, Enum option, int actNum, AncientConditionSettings conditions, out bool usesShuffle)
+        Ancient ancient, Enum option, int actNum, out bool usesShuffle)
     {
         usesShuffle = false;
 
@@ -227,11 +227,11 @@ public static class GpuPlanBuilder
         {
             case (Ancient.Pael, PaelOptions o):
                 return GpuStageBuilder.PickListsVariants(
-                    Hash(Pael.AncientId), Pael.GetOptionVariants(conditions, o).Select(Lists).ToList(), (int)o);
+                    Hash(Pael.AncientId), Pael.GetOptionVariants(o).Select(Lists).ToList(), (int)o);
 
             case (Ancient.Tezcatara, TezcataraOptions o):
                 return GpuStageBuilder.PickListsVariants(
-                    Hash(Tezcatara.AncientId), Tezcatara.GetOptionVariants(conditions, o).Select(Lists).ToList(), (int)o);
+                    Hash(Tezcatara.AncientId), Tezcatara.GetOptionVariants(o).Select(Lists).ToList(), (int)o);
 
             case (Ancient.Orobas, OrobasOptions o):
             {
@@ -245,20 +245,20 @@ public static class GpuPlanBuilder
                     (int)Orobas.List1ThirdIfBelow,
                     (int)Orobas.List1ThirdOtherwise,
                     Ints(Orobas.List2),
-                    Orobas.GetList3Variants(conditions, o).Select(l => (IReadOnlyList<int>)Ints(l)).ToList(),
+                    Orobas.GetList3Variants(o).Select(l => (IReadOnlyList<int>)Ints(l)).ToList(),
                     (int)o);
             }
 
             case (Ancient.Nonupeipe, NonupeipeOptions o):
                 usesShuffle = true;
                 return GpuStageBuilder.ShuffleTakeVariants(
-                    Hash(Nonupeipe.AncientId), 0, Lists(Nonupeipe.GetOptionVariants(conditions, o)),
+                    Hash(Nonupeipe.AncientId), 0, Lists(Nonupeipe.GetOptionVariants(o)),
                     Nonupeipe.OptionsOffered, (int)o);
 
             case (Ancient.Tanx, TanxOptions o):
                 usesShuffle = true;
                 return GpuStageBuilder.ShuffleTakeVariants(
-                    Hash(Tanx.AncientId), 0, Lists(Tanx.GetOptionVariants(conditions, o)),
+                    Hash(Tanx.AncientId), 0, Lists(Tanx.GetOptionVariants(o)),
                     Tanx.OptionsOffered, (int)o);
 
             case (Ancient.Vakuu, VakuuOptions o):
