@@ -48,6 +48,12 @@ public static class GpuSeedString
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Pack(ulong index, out ulong lo, out uint hi)
     {
+        // Always zero, since index < SpaceSize < 2^62, but the device compiler can't know that.
+        // AMD's OpenCL compiler (seen on gfx1031) gets every later multiply-by-constant wrong
+        // (returns 0x8000000000000000) when it can tell the value is made of ASCII bytes. Mixing
+        // in an opaque zero stops it from seeing that. Without this the self-test fails on AMD.
+        ulong opaqueZero = index >> 62;
+
         lo = 0;
         hi = 0;
         for (int k = Length - 1; k >= 0; k--)
@@ -57,6 +63,9 @@ public static class GpuSeedString
             if (k < 8) lo |= (ulong)ch << (8 * k);
             else hi |= (uint)ch << (8 * (k - 8));
         }
+
+        lo ^= opaqueZero;
+        hi ^= (uint)opaqueZero;
     }
 
     /// <summary>The run seed (the value every game RNG derives from) for a seed index.</summary>

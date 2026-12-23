@@ -14,7 +14,7 @@ public sealed class GpuSeedScanTests
     [ClassInitialize]
     public static void Init(TestContext _)
     {
-        _engine = GpuEngine.TryCreate(out var status, "cpu");
+        _engine = GpuEngine.TryCreate(out var status, Environment.GetEnvironmentVariable("FTS2_TEST_GPU") ?? "cpu");
         Assert.IsNotNull(_engine, status.ToString());
     }
 
