@@ -222,6 +222,15 @@ public static class RelicRules
         return relicPool;
     }
 
+    /// <summary>
+    /// The pool treasure chests draw from: RunState.SharedRelicGrabBag holds only SharedRelicPool relics,
+    /// so it never contains character-specific relics and doesn't depend on the chosen character.
+    /// </summary>
+    public static IEnumerable<RelicOptions> GetSharedRelicPool(RelicRarity rarity)
+    {
+        return GetBaseRelicPool(rarity);
+    }
+
     public static IEnumerable<RelicOptions> GetRelicDisplayPool(RelicRarity rarity)
     {
         return CreateRelicPool(rarity, includeCharacterRelics: FilterTheSpire2Config.Character != CharacterOptions.Any);

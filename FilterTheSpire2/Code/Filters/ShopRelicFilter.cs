@@ -8,4 +8,5 @@ public class ShopRelicFilter(RelicOptions relicOption) : BaseRelicFilter(relicOp
 {
     protected override RelicRarity RelicRarity => RelicRarity.Shop;
     protected override int RelicCounter => RngHelper.RngCounters.ShopRelicPoolCounter;
+    protected override int? SharedRelicCounter => null;
 }

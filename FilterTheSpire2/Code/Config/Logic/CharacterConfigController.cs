@@ -110,7 +110,11 @@ public static class CharacterConfigController
     {
         var source = RelicMasterItems[relicRarity];
 
-        var relicPool = RelicRules.GetRelicPool(relicRarity).ToList();
+        // Character relics can never be guaranteed as the first common/uncommon/rare relic, because
+        // treasure chests draw from the shared bag, which never contains them. Shop relics only come from shops.
+        var relicPool = (relicRarity == RelicRarity.Shop
+            ? RelicRules.GetRelicPool(relicRarity)
+            : RelicRules.GetSharedRelicPool(relicRarity)).ToHashSet();
         
         var rebuilt = new List<NConfigDropdownItem.ItemData>();
         foreach (var item in source)
@@ -131,13 +135,15 @@ public static class CharacterConfigController
             rebuilt.Add(item);
         }
 
-        if (shouldCheckToReset)
+        var characterSpecificRelics = RelicRules.CharacterSpecificRelics.Values
+            .SelectMany(c => c.Values)
+            .SelectMany(r => r);
+
+        // Reset to Any if the selection is a character relic that's no longer listed: either the character changed,
+        // or (for common/uncommon/rare) a saved config picked a character relic before they were removed.
+        var selectionNoLongerListed = dropdownSelection != RelicOptions.Any && !relicPool.Contains(dropdownSelection);
+        if ((shouldCheckToReset || relicRarity != RelicRarity.Shop) && selectionNoLongerListed)
         {
-            var characterSpecificRelics = RelicRules.CharacterSpecificRelics.Values
-                .SelectMany(c => c.Values)
-                .SelectMany(r => r);
-        
-            // Update the currently selected option to any if it was a character specific relic but that character is not selected
             if (characterSpecificRelics.Contains(dropdownSelection))
             {
                 var currentOptionLabelField = dropdown.GetType()

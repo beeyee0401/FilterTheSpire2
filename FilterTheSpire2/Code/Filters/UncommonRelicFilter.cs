@@ -8,4 +8,5 @@ public class UncommonRelicFilter(RelicOptions relicOption) : BaseRelicFilter(rel
 {
     protected override RelicRarity RelicRarity => RelicRarity.Uncommon;
     protected override int RelicCounter => RngHelper.RngCounters.UncommonRelicPoolCounter;
+    protected override int? SharedRelicCounter => RngHelper.RngCounters.SharedUncommonRelicPoolCounter;
 }
