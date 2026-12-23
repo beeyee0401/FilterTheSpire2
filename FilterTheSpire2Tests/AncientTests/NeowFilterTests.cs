@@ -6,11 +6,10 @@ using FilterTheSpire2.Code.Ancients.Filtering;
 namespace FilterTheSpire2Tests.AncientTests;
 
 [TestClass]
-[Ignore("Ignored for possible changing RNG")]
 public class NeowFilterTests
 {
-    // TODO: find a seed and record which NeowOptions relic Neow.CheckOptions actually returns true for.
-    private const string SeedKnownOutcome = "REPLACE_WITH_SEED";
+    // Neow offers Lost Coffer and not Winged Boots. Found by searching random seeds with the mod's own code, so it pins the current behaviour; not yet checked in the game.
+    private const string SeedKnownOutcome = "D8LFJN051YFV";
     private const NeowOptions MatchingRelic = NeowOptions.LostCoffer;
     private const NeowOptions NonMatchingRelic = NeowOptions.WingedBoots;
 

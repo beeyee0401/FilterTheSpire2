@@ -33,7 +33,6 @@ public class ActLocationFilterTests
     }
 
     [TestMethod]
-    [Ignore("Ignored until alternate Act 2 added")]
     public void Act2Hive_WhenAnyValidSeed_ReturnsTrue()
     {
         var filter = new ActLocationFilter(ActLocations.Hive, 2);
@@ -41,7 +40,6 @@ public class ActLocationFilterTests
     }
     
     [TestMethod]
-    [Ignore("Ignored until alternate Act 3 added")]
     public void Act3Glory_WhenAnyValidSeed_ReturnsTrue()
     {
         var filter = new ActLocationFilter(ActLocations.Glory, 3);

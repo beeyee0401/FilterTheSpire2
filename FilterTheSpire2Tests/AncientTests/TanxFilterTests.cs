@@ -6,11 +6,10 @@ using FilterTheSpire2.Code.Ancients.Filtering;
 namespace FilterTheSpire2Tests.AncientTests;
 
 [TestClass]
-[Ignore("Ignored for possible changing RNG")]
 public class TanxFilterTests
 {
-    // TODO: find a seed and record which 3 TanxOptions relics end up in the shuffled top-3.
-    private const string SeedKnownOutcome = "REPLACE_WITH_SEED";
+    // Tanx offers War Hammer and not Sai, with or without Tri-Boomerang in the pool. Found by searching random seeds with the mod's own code, so it pins the current behaviour; not yet checked in the game.
+    private const string SeedKnownOutcome = "UME6PPRUKJMH";
     private const TanxOptions MatchingRelic = TanxOptions.WarHammer;
     private const TanxOptions NonMatchingRelic = TanxOptions.Sai;
 

@@ -6,34 +6,33 @@ namespace FilterTheSpire2Tests.AncientTests;
 
 [TestClass]
 [DoNotParallelize]
-[Ignore("Ignored for possible changing RNG")]
 public class AncientRelicFilterTests
 {
     // --- Act 1 (Neow) ---
-    // TODO: find a seed and confirm which NeowOptions relic Neow actually rolls for it.
-    private const string SeedAct1NeowKnown = "REPLACE_WITH_SEED";
+    // Neow offers Lost Coffer and not Winged Boots. Found by searching random seeds with the mod's own code, so it pins the current behaviour; not yet checked in the game.
+    private const string SeedAct1NeowKnown = "D8LFJN051YFV";
     private const NeowOptions Act1NeowMatchingRelic = NeowOptions.LostCoffer; // whichever the seed above rolls
     private const NeowOptions Act1NeowNonMatchingRelic = NeowOptions.WingedBoots; // any relic NOT rolled by the seed above
 
     // --- Act 2 ---
-    // TODO: find a seed where Act2Ancient rolls to Orobas specifically.
-    private const string SeedAct2RollsOrobas = "REPLACE_WITH_SEED";
+    // Act 2 rolls Orobas, who offers Touch of Orobas and not Sand Castle.
+    private const string SeedAct2RollsOrobas = "2XV4SWVKVAUK";
     private const OrobasOptions Act2OrobasMatchingRelic = OrobasOptions.TouchOfOrobas; // whichever relic that seed rolls
     private const OrobasOptions Act2OrobasNonMatchingRelic = OrobasOptions.SandCastle;
 
     // --- Act 3 ---
-    // TODO: find a seed where Act3Ancient rolls to Vakuu specifically.
-    private const string SeedAct3RollsVakuu = "REPLACE_WITH_SEED";
+    // Act 3 rolls Vakuu, who offers Fiddle and not Music Box.
+    private const string SeedAct3RollsVakuu = "UME6PPRUKJMH";
     private const VakuuOptions Act3VakuuMatchingRelic = VakuuOptions.Fiddle;
     private const VakuuOptions Act3VakuuNonMatchingRelic = VakuuOptions.MusicBox;
 
     // --- Darv (multi-act) ---
-    // TODO: find seeds where Darv is the shared ancient rolled for act2/act3 respectively,
-    // along with a relic that Darv's roll includes for that seed.
-    private const string SeedAct2RollsDarv = "REPLACE_WITH_SEED";
+    // Darv is the shared ancient for act 2 (offering Snecko Eye) on the first seed, and act 3
+    // (offering Philosopher's Stone) on the second. Darv only ever appears in one act.
+    private const string SeedAct2RollsDarv = "V1KXMBXQ5DFQ";
     private const DarvOptions Act2DarvMatchingRelic = DarvOptions.SneckoEye;
 
-    private const string SeedAct3RollsDarv = "REPLACE_WITH_SEED";
+    private const string SeedAct3RollsDarv = "5SCRCG75VG3Z";
     private const DarvOptions Act3DarvMatchingRelic = DarvOptions.PhilosophersStone;
 
     [TestInitialize]
@@ -166,6 +165,46 @@ public class AncientRelicFilterTests
         var filter = new AncientRelicFilter(Ancient.Darv, Act2DarvMatchingRelic, 3);
 
         Assert.IsFalse(filter.IsSeedValid(FilterTestHelpers.Request(), SeedAct2RollsDarv));
+    }
+
+    [TestMethod]
+    public void Darv_WhenRolledForAct3ButQueriedAsAct2_ReturnsFalse()
+    {
+        var filter = new AncientRelicFilter(Ancient.Darv, null, 2);
+
+        Assert.IsFalse(filter.IsSeedValid(FilterTestHelpers.Request(), SeedAct3RollsDarv));
+    }
+
+    #endregion
+
+    #region Every other act 2 / act 3 ancient
+
+    /// <summary>
+    /// For each remaining ancient: a seed where it is the act's ancient, a relic it offers there, a
+    /// relic it doesn't, and another ancient of the same act that therefore can't be there.
+    /// Found by searching random seeds with the mod's own code; not yet checked in the game.
+    /// </summary>
+    private static readonly (string Seed, Ancient Ancient, int Act, Enum Offered, Enum NotOffered, Ancient Absent)[] AncientsInTheirActs =
+    [
+        ("H2MSTJYSKNE9", Ancient.Pael, 2, PaelOptions.PaelsHorn, PaelOptions.PaelsWing, Ancient.Orobas),
+        ("E0Y70TYFK2UQ", Ancient.Tezcatara, 2, TezcataraOptions.ToastyMittens, TezcataraOptions.YummyCookie, Ancient.Pael),
+        ("ZVE4Q85VR2CJ", Ancient.Nonupeipe, 3, NonupeipeOptions.DiamondDiadem, NonupeipeOptions.Glitter, Ancient.Vakuu),
+        ("LKL6F80SWRVB", Ancient.Tanx, 3, TanxOptions.WarHammer, TanxOptions.Sai, Ancient.Nonupeipe),
+    ];
+
+    [TestMethod]
+    public void EveryAncient_WhenRolledForItsAct_MatchesOnlyItsOffers()
+    {
+        var request = FilterTestHelpers.Request();
+
+        foreach (var (seed, ancient, act, offered, notOffered, absent) in AncientsInTheirActs)
+        {
+            Assert.IsTrue(new AncientRelicFilter(ancient, null, act).IsSeedValid(request, seed), $"{ancient} appears on {seed}");
+            Assert.IsTrue(new AncientRelicFilter(ancient, offered, act).IsSeedValid(request, seed), $"{ancient} offers {offered} on {seed}");
+            Assert.IsFalse(new AncientRelicFilter(ancient, notOffered, act).IsSeedValid(request, seed), $"{ancient} doesn't offer {notOffered} on {seed}");
+            Assert.IsFalse(new AncientRelicFilter(absent, null, act).IsSeedValid(request, seed), $"{absent} isn't act {act}'s ancient on {seed}");
+            Assert.IsFalse(new AncientRelicFilter(ancient, null, 5 - act).IsSeedValid(request, seed), $"{ancient} isn't in act {5 - act} on {seed}");
+        }
     }
 
     #endregion

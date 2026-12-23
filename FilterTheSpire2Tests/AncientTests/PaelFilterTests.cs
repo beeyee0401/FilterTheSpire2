@@ -6,11 +6,10 @@ using FilterTheSpire2.Code.Ancients.Filtering;
 namespace FilterTheSpire2Tests.AncientTests;
 
 [TestClass]
-[Ignore("Ignored for possible changing RNG")]
 public class PaelFilterTests
 {
-    // TODO: find a seed and record which PaelOptions relic each of the 3 lists rolls.
-    private const string SeedKnownOutcome = "REPLACE_WITH_SEED";
+    // Pael offers Pael's Horn and not Pael's Wing. Found by searching random seeds with the mod's own code, so it pins the current behaviour; not yet checked in the game.
+    private const string SeedKnownOutcome = "H2MSTJYSKNE9";
     private const PaelOptions MatchingRelic = PaelOptions.PaelsHorn; // any relic rolled from list1/2/3
     private const PaelOptions NonMatchingRelic = PaelOptions.PaelsWing;
 

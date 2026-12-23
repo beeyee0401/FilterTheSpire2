@@ -6,11 +6,10 @@ using FilterTheSpire2.Code.Ancients.Filtering;
 namespace FilterTheSpire2Tests.AncientTests;
 
 [TestClass]
-[Ignore("Ignored for possible changing RNG")]
 public class TezcataraFilterTests
 {
-    // TODO: find a seed and record which TezcataraOptions relic each of the 3 lists rolls.
-    private const string SeedKnownOutcome = "REPLACE_WITH_SEED";
+    // Tezcatara offers Toasty Mittens and not Yummy Cookie. Found by searching random seeds with the mod's own code, so it pins the current behaviour; not yet checked in the game.
+    private const string SeedKnownOutcome = "E0Y70TYFK2UQ";
     private const TezcataraOptions MatchingRelic = TezcataraOptions.ToastyMittens;
     private const TezcataraOptions NonMatchingRelic = TezcataraOptions.YummyCookie;
 

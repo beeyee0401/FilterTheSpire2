@@ -23,8 +23,9 @@ public class NeowOutcomeFilterTests
     private const string SeedLostCofferAggressionAndAshwaterPotion = "9AX9GGVT9SR4";
 
     // Same seed, different card reward result because rarity odds change after Scarcity.
-    // Master of Strat on high asc, Jackpot and Mayhem on low asc
-    private const string SeedLeadPaperweightAscSensitiveSeed = "PRN3PVXDF3"; 
+    // Jackpot below Scarcity (a 3% rare roll), an uncommon above it (rare is then 1.49%).
+    // Found by searching random seeds with the mod's own code; not yet checked in the game.
+    private const string SeedLeadPaperweightAscSensitiveSeed = "VSABV8AM9ZFV";
 
     private const CardOptions LeadPaperweightTarget = CardOptions.MasterOfStrategy;
     private const CardOptions KaleidoscopeTarget1 = CardOptions.Backstab;
@@ -54,7 +55,6 @@ public class NeowOutcomeFilterTests
     }
     
     [TestMethod]
-    [Ignore("Hard to find one, create something to find it more easily")]
     public void LeadPaperweight_SameSeed_DifferentRewards()
     {
         var filter = new LeadPaperweightFilter([AscensionSensitiveCard]);

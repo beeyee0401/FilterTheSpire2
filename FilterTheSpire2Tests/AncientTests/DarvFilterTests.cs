@@ -6,17 +6,17 @@ using FilterTheSpire2.Code.Ancients.Filtering;
 namespace FilterTheSpire2Tests.AncientTests;
 
 [TestClass]
-[Ignore("Ignored for possible changing RNG")]
 public class DarvFilterTests
 {
-    // TODO: find act2/act3 seeds and record a matching + non-matching DarvOptions relic for each.
-    // Note Darv's relic pool differs by act (EctoplasmAct2/SozuAct2 vs PhilosophersStoneAct3/VelvetChokerAct3),
-    // so act2 and act3 seeds/relics are intentionally separate.
-    private const string SeedAct2KnownOutcome = "REPLACE_WITH_SEED";
+    // Act 2: offers Snecko Eye, not Ectoplasm. Act 3: offers Philosopher's Stone, not Velvet Choker.
+    // Found by searching random seeds with the mod's own code, so it pins the current behaviour; not yet checked in the game.
+    // Note Darv's relic pool differs by act: Ectoplasm and Sozu only in act 2 (Philosopher's Stone and
+    // Velvet Choker are in both), so act2 and act3 seeds/relics are intentionally separate.
+    private const string SeedAct2KnownOutcome = "Q7T2LXDJ61PA";
     private const DarvOptions Act2MatchingRelic = DarvOptions.SneckoEye;
     private const DarvOptions Act2NonMatchingRelic = DarvOptions.EctoplasmAct2;
 
-    private const string SeedAct3KnownOutcome = "REPLACE_WITH_SEED";
+    private const string SeedAct3KnownOutcome = "LKL6F80SWRVB";
     private const DarvOptions Act3MatchingRelic = DarvOptions.PhilosophersStone;
     private const DarvOptions Act3NonMatchingRelic = DarvOptions.VelvetChoker;
 
@@ -69,12 +69,30 @@ public class DarvFilterTests
     }
 
     [TestMethod]
-    public void CheckOptions_Act2Seed_UsingAct3RelicPool_NeverMatches()
+    public void CheckOptions_Act3_UsingAct2OnlyRelic_NeverMatches()
     {
-        // Sanity check that actNum actually gates the relic pool: an act3-only relic
-        // (e.g. PhilosophersStoneAct3) should never be reachable when constructed for act 2.
-        var darv = new Darv(2);
+        // Sanity check that actNum actually gates the relic pool: Ectoplasm and Sozu are act 2 only,
+        // so Darv constructed for act 3 must never offer them, whatever the seed.
+        var darv = new Darv(3);
+        var random = new Random(5);
 
-        Assert.IsFalse(darv.CheckOptions(AncientTestHelpers.ToNumericSeed(SeedAct2KnownOutcome), DarvOptions.PhilosophersStone));
+        for (var i = 0; i < 2000; i++)
+        {
+            var seed = (ulong)random.NextInt64();
+            Assert.IsFalse(darv.CheckOptions(seed, DarvOptions.EctoplasmAct2), $"Ectoplasm, seed {seed}");
+            Assert.IsFalse(darv.CheckOptions(seed, DarvOptions.SozuAct2), $"Sozu, seed {seed}");
+        }
+    }
+
+    [TestMethod]
+    public void CheckOptions_Act2_CanOfferAct2OnlyRelics()
+    {
+        // The other half of the check: the same relics do come up in act 2.
+        var darv = new Darv(2);
+        var random = new Random(5);
+        var seeds = Enumerable.Range(0, 2000).Select(_ => (ulong)random.NextInt64()).ToList();
+
+        Assert.IsTrue(seeds.Any(s => darv.CheckOptions(s, DarvOptions.EctoplasmAct2)), "Ectoplasm never offered in act 2");
+        Assert.IsTrue(seeds.Any(s => darv.CheckOptions(s, DarvOptions.SozuAct2)), "Sozu never offered in act 2");
     }
 }

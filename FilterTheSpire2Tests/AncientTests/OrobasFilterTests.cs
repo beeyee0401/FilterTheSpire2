@@ -10,16 +10,16 @@ namespace FilterTheSpire2Tests.AncientTests;
 
 [TestClass]
 [DoNotParallelize] // reads FilterTheSpire2Config.Character / SeaGlassCharacter / OrobasOptions
-[Ignore("Ignored for possible changing RNG")]
 public class OrobasFilterTests
 {
-    // TODO: find a seed, with Character = Any (default), and record what relic Orobas rolls.
-    private const string SeedKnownOutcome = "REPLACE_WITH_SEED";
+    // With Character = Any, Orobas offers Touch of Orobas and not Sand Castle. Found by searching random seeds with the mod's own code, so it pins the current behaviour; not yet checked in the game.
+    private const string SeedKnownOutcome = "6K3E2MGREQ1V";
     private const OrobasOptions MatchingRelic = OrobasOptions.TouchOfOrobas;
     private const OrobasOptions NonMatchingRelic = OrobasOptions.SandCastle;
 
-    // TODO: find a seed where SeaGlass is rolled in list1 (i.e. NextFloat >= 1/3).
-    private const string SeedRollsSeaGlass = "REPLACE_WITH_SEED";
+    // With an Ironclad player, Orobas offers Sea Glass for the Regent (list 1 rolled Sea Glass, and
+    // the character draw picked the Regent).
+    private const string SeedRollsSeaGlass = "VHKJ92PNMYWL";
 
     [TestInitialize]
     public void Setup()
@@ -70,7 +70,26 @@ public class OrobasFilterTests
 
         var orobas = new Orobas();
 
-        // TODO: confirm Seed_RollsSeaGlass actually rolls a character other than Silent here.
+        // The seed offers Sea Glass for the Regent, not the Silent.
         Assert.IsFalse(orobas.CheckOptions(AncientTestHelpers.ToNumericSeed(SeedRollsSeaGlass), OrobasOptions.SeaGlass));
+    }
+
+    [TestMethod]
+    public void CheckOptions_WhenSeaGlassRolledForTheWantedCharacter_ReturnsTrue()
+    {
+        FilterTheSpire2Config.Character = CharacterOptions.Ironclad;
+        FilterTheSpire2Config.SeaGlassCharacter = CharacterOptions.Regent;
+        FilterTheSpire2Config.OrobasOptions = OrobasOptions.SeaGlass;
+
+        Assert.IsTrue(new Orobas().CheckOptions(AncientTestHelpers.ToNumericSeed(SeedRollsSeaGlass), OrobasOptions.SeaGlass));
+    }
+
+    [TestMethod]
+    public void CheckOptions_WhenNoSeaGlassCharacterIsWanted_AnyCharacterMatches()
+    {
+        FilterTheSpire2Config.Character = CharacterOptions.Ironclad;
+        FilterTheSpire2Config.OrobasOptions = OrobasOptions.SeaGlass;
+
+        Assert.IsTrue(new Orobas().CheckOptions(AncientTestHelpers.ToNumericSeed(SeedRollsSeaGlass), OrobasOptions.SeaGlass));
     }
 }
