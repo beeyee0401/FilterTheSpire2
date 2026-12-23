@@ -48,6 +48,7 @@ public static class GpuPlanBuilder
 
         AddAct1Stage(filters, ref plan);
         AddAncientStages(filters, ref plan, table, checks);
+        GpuRelicPlanBuilder.AddRelicStages(request, ref plan, checks);
         GpuPayloadPlanBuilder.AddPayloadStages(request, ref plan, table, checks);
 
         return new GpuPlanBuild(plan, table.ToArray(), checks);

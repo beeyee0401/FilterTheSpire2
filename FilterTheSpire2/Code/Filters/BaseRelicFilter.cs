@@ -16,16 +16,19 @@ namespace FilterTheSpire2.Code.Filters;
 /// </summary>
 public abstract class BaseRelicFilter(RelicOptions relicOption) : IFilter
 {
-    protected abstract RelicRarity RelicRarity { get; }
+    /// <summary>The relic that has to come first (or, for shop relics, last).</summary>
+    public RelicOptions RelicOption => relicOption;
+
+    public abstract RelicRarity RelicRarity { get; }
 
     /// <summary>Up-front RNG counter the player's grab bag shuffles this rarity at.</summary>
-    protected abstract int RelicCounter { get; }
+    public abstract int RelicCounter { get; }
 
     /// <summary>
     /// Up-front RNG counter the shared grab bag (treasure chests) shuffles this rarity at,
     /// or null if chests never offer this rarity.
     /// </summary>
-    protected abstract int? SharedRelicCounter { get; }
+    public abstract int? SharedRelicCounter { get; }
 
     public bool IsSeedValid(SeedSearchRequest request, string seed)
     {

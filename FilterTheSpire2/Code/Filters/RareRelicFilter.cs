@@ -6,7 +6,7 @@ namespace FilterTheSpire2.Code.Filters;
 
 public class RareRelicFilter(RelicOptions relicOption) : BaseRelicFilter(relicOption)
 {
-    protected override RelicRarity RelicRarity => RelicRarity.Rare;
-    protected override int RelicCounter => RngHelper.RngCounters.RareRelicPoolCounter;
-    protected override int? SharedRelicCounter => RngHelper.RngCounters.SharedRareRelicPoolCounter;
+    public override RelicRarity RelicRarity => RelicRarity.Rare;
+    public override int RelicCounter => RngHelper.RngCounters.RareRelicPoolCounter;
+    public override int? SharedRelicCounter => RngHelper.RngCounters.SharedRareRelicPoolCounter;
 }

@@ -60,6 +60,18 @@ public struct GpuFilterPlan
     public GpuPayloadStage Payload4;
     public GpuPayloadStage Payload5;
 
+    // ---- First relics of each rarity ---------------------------------------------------------
+
+    /// <summary>The game's hash of the up-front stream the relic lists are shuffled on.</summary>
+    public ulong RelicStream;
+
+    /// <summary>One per first-relic filter: common, uncommon, rare and shop.</summary>
+    public GpuRelicStage Relic1;
+
+    public GpuRelicStage Relic2;
+    public GpuRelicStage Relic3;
+    public GpuRelicStage Relic4;
+
     /// <summary>Whether any stage is active, i.e. whether the GPU can reject anything at all.</summary>
     public readonly bool HasActiveStage => Enum.GetValues<GpuStageId>().Any(IsActive);
 
@@ -74,6 +86,10 @@ public struct GpuFilterPlan
         GpuStageId.Payload3 => Payload3.Kind != 0,
         GpuStageId.Payload4 => Payload4.Kind != 0,
         GpuStageId.Payload5 => Payload5.Kind != 0,
+        GpuStageId.Relic1 => Relic1.Kind != 0,
+        GpuStageId.Relic2 => Relic2.Kind != 0,
+        GpuStageId.Relic3 => Relic3.Kind != 0,
+        GpuStageId.Relic4 => Relic4.Kind != 0,
         _ => false
     };
 
@@ -88,6 +104,22 @@ public struct GpuFilterPlan
             case GpuStageId.Payload3: p.Payload3 = payload; break;
             case GpuStageId.Payload4: p.Payload4 = payload; break;
             case GpuStageId.Payload5: p.Payload5 = payload; break;
+            default: throw new ArgumentOutOfRangeException(nameof(stage));
+        }
+
+        return p;
+    }
+
+    /// <summary>A copy with <paramref name="stage"/> set to <paramref name="relic"/>.</summary>
+    public readonly GpuFilterPlan WithRelic(GpuStageId stage, GpuRelicStage relic)
+    {
+        var p = this;
+        switch (stage)
+        {
+            case GpuStageId.Relic1: p.Relic1 = relic; break;
+            case GpuStageId.Relic2: p.Relic2 = relic; break;
+            case GpuStageId.Relic3: p.Relic3 = relic; break;
+            case GpuStageId.Relic4: p.Relic4 = relic; break;
             default: throw new ArgumentOutOfRangeException(nameof(stage));
         }
 
@@ -109,6 +141,10 @@ public struct GpuFilterPlan
             case GpuStageId.Payload3: p.Payload3.Kind = 0; break;
             case GpuStageId.Payload4: p.Payload4.Kind = 0; break;
             case GpuStageId.Payload5: p.Payload5.Kind = 0; break;
+            case GpuStageId.Relic1: p.Relic1.Kind = 0; break;
+            case GpuStageId.Relic2: p.Relic2.Kind = 0; break;
+            case GpuStageId.Relic3: p.Relic3.Kind = 0; break;
+            case GpuStageId.Relic4: p.Relic4.Kind = 0; break;
         }
 
         return p;
@@ -138,6 +174,10 @@ public enum GpuStageId
     Payload3,
     Payload4,
     Payload5,
+    Relic1,
+    Relic2,
+    Relic3,
+    Relic4,
 }
 
 /// <summary>
@@ -271,6 +311,11 @@ public static class GpuFilterStages
         if (p.Ancient1.Kind != 0 && !AncientOffers(runSeed, p.Ancient1, p.ShuffleOneDraw)) return false;
         if (p.Ancient2.Kind != 0 && !AncientOffers(runSeed, p.Ancient2, p.ShuffleOneDraw)) return false;
         if (p.Neow.Active != 0 && !NeowOffers(runSeed, p.Neow, p.ShuffleOneDraw, table)) return false;
+
+        if (p.Relic1.Kind != 0 && !GpuRelicStages.Accepts(runSeed, p.Relic1, p.RelicStream, p.ShuffleOneDraw)) return false;
+        if (p.Relic2.Kind != 0 && !GpuRelicStages.Accepts(runSeed, p.Relic2, p.RelicStream, p.ShuffleOneDraw)) return false;
+        if (p.Relic3.Kind != 0 && !GpuRelicStages.Accepts(runSeed, p.Relic3, p.RelicStream, p.ShuffleOneDraw)) return false;
+        if (p.Relic4.Kind != 0 && !GpuRelicStages.Accepts(runSeed, p.Relic4, p.RelicStream, p.ShuffleOneDraw)) return false;
 
         // Payloads last: they cost the most draws.
         if (p.Payload1.Kind != 0 && !GpuPayloadStages.Accepts(runSeed, p.Payload1, p.ShuffleOneDraw, table)) return false;
