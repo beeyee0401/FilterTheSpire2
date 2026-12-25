@@ -14,6 +14,16 @@ The Steam workshop page is more likely to be accurate: https://steamcommunity.co
     - Those conditions also change what the rest of that pool offers. So for an ancient's other relics, the mod checks every combination of its conditions being met or not, and only keeps seeds that offer your relic in all of them. This finds fewer seeds for some relics (up to about 3x fewer for Nonupeipe's and Tanx's), and none fewer for others (e.g. Pael's Wing or Growth, Very Hot Cocoa).
 7. English support only so far
 
+# Elite relic filters
+These choose the relics your first three elites drop, in order. Unlike the first game, an elite's relic rarity is rolled on the same random stream as every fight's gold, potion and cards, so the drop depends on how many fights you win first. That's why each elite also asks for the number of fights before it: take exactly that many and the elite drops the relic you chose.
+
+- Fights from ? rooms count. Skipping a reward doesn't matter.
+- A treasure chest on the way changes the drop too, so turn on the chest option for that elite if you'll open one. The seed then works wherever the chest comes among those fights.
+- Rerolling a card reward, or an event that gives a random card or potion, can still change the drop. So can getting relics from anywhere else.
+- If your Neow relic gives cards, potions or relics, pick it in the Neow filter so it's counted.
+- The mod assumes you take each elite's and chest's relic.
+- If you don't want to plan the route, use the first common/uncommon/rare relic filters, which hold whichever way you go.
+
 <img width="1517" height="1225" alt="image" src="https://github.com/user-attachments/assets/0a4b09d6-bd86-49f9-bd0b-4992565a06e5" />
 
 <img width="1580" height="1002" alt="image" src="https://github.com/user-attachments/assets/6f70614e-1f6b-42b1-b926-42e501ac53be" />

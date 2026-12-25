@@ -236,6 +236,7 @@ public static class CharacterConfigController
 
         NeowConfigController.RefreshSubOptionRows(_optionContainer!);
         SyncRelicRowVisibility();
+        EliteRelicConfigController.RefreshDropdowns();
         EnsureCardRows(_optionContainer!, shouldCheckToReset);
     }
     

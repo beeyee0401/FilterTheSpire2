@@ -31,6 +31,7 @@ public static class FilterManager
         AddCapsuleRelicOutcomeFilter(filters);
         AddPhialHolsterPotionFilter(filters);
         AddGenericRelicFilters(filters);
+        AddEliteRelicFilter(filters);
         AddActLocationFilters(filters);
 
         return filters;
@@ -151,6 +152,42 @@ public static class FilterManager
         {
             filters.Add(new RareRelicFilter(FilterTheSpire2Config.RareRelic));
         }
+    }
+
+    private static void AddEliteRelicFilter(List<IFilter> filters)
+    {
+        List<EliteRelicSlot> elites =
+        [
+            new(FilterTheSpire2Config.EliteRelic1, FilterTheSpire2Config.FightsBeforeElite1,
+                FilterTheSpire2Config.ChestBeforeElite1),
+            new(FilterTheSpire2Config.EliteRelic2, FilterTheSpire2Config.FightsBeforeElite2,
+                FilterTheSpire2Config.ChestBeforeElite2),
+            new(FilterTheSpire2Config.EliteRelic3, FilterTheSpire2Config.FightsBeforeElite3,
+                FilterTheSpire2Config.ChestBeforeElite3),
+        ];
+
+        // Elites after the last chosen relic don't matter, but ones set to Any before it still have to be simulated.
+        var count = elites.FindLastIndex(elite => elite.Relic != RelicOptions.Any) + 1;
+        if (count == 0)
+        {
+            return;
+        }
+
+        filters.Add(new EliteRelicFilter(elites.Take(count).ToList(), GetNeowPickups()));
+    }
+
+    /// <summary>The relics picked up at Neow, in the order the other filters assume.</summary>
+    private static IReadOnlyList<NeowOptions> GetNeowPickups()
+    {
+        if (FilterTheSpire2Config.NeowOptions != NeowOptions.NeowsBones)
+        {
+            return [FilterTheSpire2Config.NeowOptions];
+        }
+
+        var (option1, option2) = GetRequiredNeowOrder(
+            FilterTheSpire2Config.NeowsBonesRelicOption1,
+            FilterTheSpire2Config.NeowsBonesRelicOption2);
+        return [option1, option2];
     }
 
     private static bool ShouldSuppressGenericRelicFilters()

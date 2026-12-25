@@ -183,6 +183,46 @@ public class FilterTheSpire2Config : SimpleModConfig
     [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
     public static RelicOptions ShopRelic { get; set; } = RelicOptions.Any;
 
+    [ConfigSection("EliteRelicsSection")]
+    [ConfigHoverTip]
+    [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
+    public static RelicOptions EliteRelic1 { get; set; } = RelicOptions.Any;
+
+    [ConfigHoverTip]
+    [ConfigVisibleIf(nameof(ShouldShowFightsBeforeElite1))]
+    [ConfigSlider(0, 15)]
+    public static int FightsBeforeElite1 { get; set; } = 3;
+
+    [ConfigHoverTip]
+    [ConfigVisibleIf(nameof(ShouldShowFightsBeforeElite1))]
+    public static bool ChestBeforeElite1 { get; set; } = false;
+
+    [ConfigHoverTip]
+    [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
+    public static RelicOptions EliteRelic2 { get; set; } = RelicOptions.Any;
+
+    [ConfigHoverTip]
+    [ConfigVisibleIf(nameof(ShouldShowFightsBeforeElite2))]
+    [ConfigSlider(0, 15)]
+    public static int FightsBeforeElite2 { get; set; } = 1;
+
+    [ConfigHoverTip]
+    [ConfigVisibleIf(nameof(ShouldShowFightsBeforeElite2))]
+    public static bool ChestBeforeElite2 { get; set; } = false;
+
+    [ConfigHoverTip]
+    [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
+    public static RelicOptions EliteRelic3 { get; set; } = RelicOptions.Any;
+
+    [ConfigHoverTip]
+    [ConfigVisibleIf(nameof(ShouldShowFightsBeforeElite3))]
+    [ConfigSlider(0, 15)]
+    public static int FightsBeforeElite3 { get; set; } = 1;
+
+    [ConfigHoverTip]
+    [ConfigVisibleIf(nameof(ShouldShowFightsBeforeElite3))]
+    public static bool ChestBeforeElite3 { get; set; } = false;
+
     /// <summary>
     /// Experimental: pre-filter seeds on the GPU before the normal CPU checks. Off by default; when
     /// off, the original CPU-only search runs exactly as before. See GpuSeedSearchRunner.
@@ -254,6 +294,7 @@ public class FilterTheSpire2Config : SimpleModConfig
         NeowConfigController.SetupNeowDropdownConfig(optionContainer);
         BossConfigController.SetupBossDropdownConfig(optionContainer);
         EventConfigController.SetupEventDropdownConfig(optionContainer);
+        EliteRelicConfigController.SetupEliteRelicDropdownConfig(optionContainer);
         
         var bottomSpacer = new Control
         {
@@ -292,5 +333,21 @@ public class FilterTheSpire2Config : SimpleModConfig
     private static bool ShouldShowAct3LocationFilters()
     {
         return Act3Location != ActLocations.Any;
+    }
+
+    // A later elite's relic also depends on the fights before the earlier ones.
+    private static bool ShouldShowFightsBeforeElite1()
+    {
+        return EliteRelic1 != RelicOptions.Any || ShouldShowFightsBeforeElite2();
+    }
+
+    private static bool ShouldShowFightsBeforeElite2()
+    {
+        return EliteRelic2 != RelicOptions.Any || ShouldShowFightsBeforeElite3();
+    }
+
+    private static bool ShouldShowFightsBeforeElite3()
+    {
+        return EliteRelic3 != RelicOptions.Any;
     }
 }
