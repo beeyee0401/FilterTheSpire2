@@ -7,6 +7,7 @@ using FilterTheSpire2.Code.Ancients.Config;
 using FilterTheSpire2.Code.Cards;
 using FilterTheSpire2.Code.Characters;
 using FilterTheSpire2.Code.Config.Logic;
+using FilterTheSpire2.Code.Config.UI;
 using FilterTheSpire2.Code.Events;
 using FilterTheSpire2.Code.Potions;
 using FilterTheSpire2.Code.Relics;
@@ -31,7 +32,18 @@ public class FilterTheSpire2Config : SimpleModConfig
 
     [ConfigVisibleIf(nameof(ShouldShowAct1LocationFilters))]
     [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
+    [ConfigHoverTip]
     public static EventOptions Act1FirstEvent { get; set; } = EventOptions.Any;
+
+    [ConfigVisibleIf(nameof(ShouldShowAct1LocationFilters))]
+    [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
+    [ConfigHoverTip]
+    public static EventOptions Act1SecondEvent { get; set; } = EventOptions.Any;
+
+    [ConfigVisibleIf(nameof(ShouldShowAct1LocationFilters))]
+    [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
+    [ConfigHoverTip]
+    public static EventOptions Act1ThirdEvent { get; set; } = EventOptions.Any;
     
     public static NeowOptions NeowOptions { get; set; } = NeowOptions.Any;
     
@@ -113,7 +125,18 @@ public class FilterTheSpire2Config : SimpleModConfig
 
     [ConfigVisibleIf(nameof(ShouldShowAct2LocationFilters))]
     [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
+    [ConfigHoverTip]
     public static EventOptions Act2FirstEvent { get; set; } = EventOptions.Any;
+
+    [ConfigVisibleIf(nameof(ShouldShowAct2LocationFilters))]
+    [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
+    [ConfigHoverTip]
+    public static EventOptions Act2SecondEvent { get; set; } = EventOptions.Any;
+
+    [ConfigVisibleIf(nameof(ShouldShowAct2LocationFilters))]
+    [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
+    [ConfigHoverTip]
+    public static EventOptions Act2ThirdEvent { get; set; } = EventOptions.Any;
     
     public static Ancient Act2Ancient { get; set; } = Ancient.Any;
     
@@ -149,7 +172,18 @@ public class FilterTheSpire2Config : SimpleModConfig
 
     [ConfigVisibleIf(nameof(ShouldShowAct3LocationFilters))]
     [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
+    [ConfigHoverTip]
     public static EventOptions Act3FirstEvent { get; set; } = EventOptions.Any;
+
+    [ConfigVisibleIf(nameof(ShouldShowAct3LocationFilters))]
+    [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
+    [ConfigHoverTip]
+    public static EventOptions Act3SecondEvent { get; set; } = EventOptions.Any;
+
+    [ConfigVisibleIf(nameof(ShouldShowAct3LocationFilters))]
+    [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
+    [ConfigHoverTip]
+    public static EventOptions Act3ThirdEvent { get; set; } = EventOptions.Any;
     
     public static Ancient Act3Ancient { get; set; } = Ancient.Any;
     
@@ -171,17 +205,50 @@ public class FilterTheSpire2Config : SimpleModConfig
     [ConfigHoverTip]
     [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
     public static RelicOptions CommonRelic { get; set; } = RelicOptions.Any;
+
+    [ConfigHideInUI]
+    [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
+    public static RelicOptions SecondCommonRelic { get; set; } = RelicOptions.Any;
+
+    [ConfigHideInUI]
+    [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
+    public static RelicOptions ThirdCommonRelic { get; set; } = RelicOptions.Any;
     
     [ConfigHoverTip]
     [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
     public static RelicOptions UncommonRelic { get; set; } = RelicOptions.Any;
+
+    [ConfigHideInUI]
+    [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
+    public static RelicOptions SecondUncommonRelic { get; set; } = RelicOptions.Any;
+
+    [ConfigHideInUI]
+    [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
+    public static RelicOptions ThirdUncommonRelic { get; set; } = RelicOptions.Any;
     
     [ConfigHoverTip]
     [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
     public static RelicOptions RareRelic { get; set; } = RelicOptions.Any;
+
+    [ConfigHideInUI]
+    [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
+    public static RelicOptions SecondRareRelic { get; set; } = RelicOptions.Any;
+
+    [ConfigHideInUI]
+    [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
+    public static RelicOptions ThirdRareRelic { get; set; } = RelicOptions.Any;
     
+    [ConfigHoverTip]
     [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
     public static RelicOptions ShopRelic { get; set; } = RelicOptions.Any;
+
+    [ConfigHideInUI]
+    [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
+    public static RelicOptions SecondShopRelic { get; set; } = RelicOptions.Any;
+
+    [ConfigHideInUI]
+    [ConfigDropdownOverrideLocalization("RELIC_OPTIONS")]
+    public static RelicOptions ThirdShopRelic { get; set; } = RelicOptions.Any;
 
     /// <summary>
     /// Experimental: pre-filter seeds on the GPU before the normal CPU checks. Off by default; when
@@ -199,6 +266,10 @@ public class FilterTheSpire2Config : SimpleModConfig
         var row = GenerateOptionFromProperty(property);
         var dropdown = ConfigDropdownUtilities.GetDropdownFromRow(row);
         masterItems = dropdown != null ? ConfigDropdownUtilities.GetItems(dropdown) : [];
+        if (RelicPicker.IsRelicSetting(property))
+        {
+            RelicPicker.Attach(this, row, [property]);
+        }
         return row;
     }
     
@@ -246,6 +317,7 @@ public class FilterTheSpire2Config : SimpleModConfig
             optionContainer.MoveChild(resetContainer, -1);
         }
 
+        AttachRelicPickers(optionContainer);
         SetupFocusNeighbors(optionContainer);
 
         AncientConfigController.SetupAncientDropdownConfig(optionContainer);
@@ -264,6 +336,22 @@ public class FilterTheSpire2Config : SimpleModConfig
         optionContainer.AddChild(bottomSpacer);
     }
     
+    /// <summary>
+    /// Shows relic images instead of a dropdown on every generated relic row. Rows built later get theirs in
+    /// <see cref="CreateHiddenOptionRow"/>.
+    /// </summary>
+    private void AttachRelicPickers(Control optionContainer)
+    {
+        foreach (var property in ConfigProperties.Where(RelicPicker.IsRelicSetting))
+        {
+            var row = optionContainer.GetNodeOrNull<NConfigOptionRow>("%" + property.Name);
+            if (row != null)
+            {
+                RelicPicker.Attach(this, row, RelicSlots.GetSlots(property));
+            }
+        }
+    }
+
     public static bool IsCharacterDependentNeowOutcomeActive(NeowOptions option)
     {
         return Character != CharacterOptions.Any && 

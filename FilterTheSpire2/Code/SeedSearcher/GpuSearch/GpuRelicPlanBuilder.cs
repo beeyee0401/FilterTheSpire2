@@ -7,9 +7,10 @@ using MegaCrit.Sts2.Core.Helpers;
 namespace FilterTheSpire2.Code.SeedSearcher.GpuSearch;
 
 /// <summary>
-/// The first-relic filters (common, uncommon, rare, shop) as GPU relic stages. Each one mirrors
+/// The relic filters (common, uncommon, rare, shop) as GPU relic stages. Each one mirrors
 /// <see cref="BaseRelicFilter.IsSeedValid"/>: the same lists, in the same order, shuffled on the
-/// same up-front stream after the same counters. Like every stage, each is compared with its CPU
+/// same up-front stream after the same counters. For the second relic onwards it only checks the wanted
+/// relic's place in each list, and leaves the relics ahead of it to the CPU. Like every stage, each is compared with its CPU
 /// filter before a search (GpuSearchBackend.ValidatePlan) and dropped if they ever disagree that way.
 /// </summary>
 /// <remarks>No field may hold a GpuRelicStage: see the note at the top of GpuPlanBuilder.cs.</remarks>
@@ -24,7 +25,7 @@ internal static class GpuRelicPlanBuilder
         {
             if (next > GpuStageId.Relic4)
             {
-                return; // one per rarity, so this doesn't happen; the CPU would still apply it
+                return; // only four slots; the CPU still applies any further filter
             }
 
             plan = plan.WithRelic(next, Build(filter));
@@ -32,7 +33,7 @@ internal static class GpuRelicPlanBuilder
             checks.Add(new GpuStageCheck
             {
                 Stage = next,
-                Name = $"First {filter.RelicRarity} relic is {filter.RelicOption}",
+                Name = $"{filter.RelicRarity} relic #{filter.Index + 1} is {filter.RelicOption}",
                 Cpu = (seed, _) => cpu.IsSeedValid(request, seed),
                 UsesShuffle = true,
             });
@@ -48,14 +49,14 @@ internal static class GpuRelicPlanBuilder
         // Shop relics come from the end of the player's list; chests never offer them.
         if (f.SharedRelicCounter is not { } sharedCounter)
         {
-            return GpuRelicStages.Build(wanted, [(f.RelicCounter, playerPool, true)]);
+            return GpuRelicStages.Build(wanted, [(f.RelicCounter, playerPool, true)], f.Index);
         }
 
         return GpuRelicStages.Build(wanted,
         [
             (sharedCounter, Ints(RelicRules.GetSharedRelicPool(f.RelicRarity)), false),
             (f.RelicCounter, playerPool, false),
-        ]);
+        ], f.Index);
     }
 
     private static int[] Ints(IEnumerable<RelicOptions> relics) => relics.Select(r => (int)r).ToArray();

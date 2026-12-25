@@ -1,0 +1,292 @@
+using System.Reflection;
+using BaseLib.Config;
+using BaseLib.Config.UI;
+using FilterTheSpire2.Code.Ancients.Config;
+using FilterTheSpire2.Code.Config.Logic;
+using FilterTheSpire2.Code.Relics;
+using Godot;
+using MegaCrit.Sts2.Core.Assets;
+using MegaCrit.Sts2.Core.ControllerInput;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+
+namespace FilterTheSpire2.Code.Config.UI;
+
+/// <summary>
+/// Replaces a relic setting's dropdown with buttons that show the picked relic's image and open
+/// <see cref="RelicPickerPopup"/>.
+///
+/// The dropdown stays in the row, hidden, and still decides which relics are offered and what picking one does.
+/// That way the config controllers, which filter and wrap dropdown items, work the same for both.
+/// </summary>
+public static class RelicPicker
+{
+    private const float RowControlWidth = 324f;
+    private const float RowControlHeight = 60f;
+    private const int SlotGap = 6;
+
+    private static readonly string[] Ordinals = ["1st", "2nd", "3rd"];
+
+    private static readonly HashSet<Type> RelicOptionTypes =
+    [
+        typeof(RelicOptions),
+        typeof(NeowOptions),
+        typeof(OrobasOptions),
+        typeof(PaelOptions),
+        typeof(TezcataraOptions),
+        typeof(DarvOptions),
+        typeof(NonupeipeOptions),
+        typeof(TanxOptions),
+        typeof(VakuuOptions),
+    ];
+
+    private static CanvasLayer? _openPopup;
+
+    public static bool IsRelicSetting(PropertyInfo property) => RelicOptionTypes.Contains(property.PropertyType);
+
+    /// <param name="config">The mod's config.</param>
+    /// <param name="row">The setting's generated row.</param>
+    /// <param name="slots">
+    /// The settings this row picks. The first is the row's own; any others (second relic, third relic) share its
+    /// list of relics, and no relic can be picked twice.
+    /// </param>
+    public static void Attach(FilterTheSpire2Config config, NConfigOptionRow row, IReadOnlyList<PropertyInfo> slots)
+    {
+        var dropdown = ConfigDropdownUtilities.GetDropdownFromRow(row);
+        if (dropdown == null)
+        {
+            return;
+        }
+
+        row.SettingControl.Visible = false;
+        dropdown.FocusMode = Control.FocusModeEnum.None; // or controller navigation would stop on it
+
+        var container = new HBoxContainer
+        {
+            Name = "RelicPickers",
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
+        };
+        container.AddThemeConstantOverride("separation", SlotGap);
+
+        var width = (RowControlWidth - SlotGap * (slots.Count - 1)) / slots.Count;
+        var refreshes = new List<Action>();
+
+        for (var i = 0; i < slots.Count; i++)
+        {
+            var slot = slots[i];
+            var emptyText = slots.Count > 1 ? Ordinals[i] : null;
+
+            var button = RelicPickerPopup.TextButton("", false);
+            button.CustomMinimumSize = new Vector2(width, RowControlHeight);
+            button.AddThemeFontOverride("font", GameFont);
+            button.Pressed += () => Open(config, dropdown, slots, slot, button);
+            PressOnControllerSelect(button);
+            container.AddChild(button);
+
+            refreshes.Add(() => ShowCurrent(button, dropdown, slot, emptyText));
+        }
+
+        // Deferred, so it runs after any controller reacting to the same change has reset or re-filtered this setting.
+        void Refresh() => Callable.From(() =>
+        {
+            if (GodotObject.IsInstanceValid(container))
+            {
+                refreshes.ForEach(refresh => refresh());
+            }
+        }).CallDeferred();
+
+        void OnChanged(object? sender, EventArgs args) => Refresh();
+
+        // Rows can move between sections, which takes them out of the tree and back in.
+        container.TreeEntered += () =>
+        {
+            config.ConfigChanged += OnChanged;
+            config.OnConfigReloaded += Refresh;
+            Refresh();
+        };
+        container.TreeExiting += () =>
+        {
+            config.ConfigChanged -= OnChanged;
+            config.OnConfigReloaded -= Refresh;
+            ClosePopup();
+        };
+
+        row.AddChild(container);
+    }
+
+    private static Font GameFont =>
+        PreloadManager.Cache.GetAsset<FontVariation>("res://themes/kreon_bold_glyph_space_two.tres");
+
+    private static void ShowCurrent(Button button, NConfigDropdown dropdown, PropertyInfo slot, string? emptyText)
+    {
+        var value = slot.GetValue(null);
+        var picked = !IsAny(value);
+        var name = ConfigDropdownUtilities.GetItems(dropdown)
+            .FirstOrDefault(item => Equals(item.Value, value))?.Text ?? value?.ToString() ?? "";
+        var icon = RelicImages.GetIcon(value);
+
+        // Rows with several slots have no room for names, so those are in the tooltip.
+        var text = emptyText == null || (picked && icon == null) ? name : picked ? "" : emptyText;
+        RelicPickerPopup.SetContent(button, icon, text);
+        RelicPickerPopup.SetSelected(button, picked);
+        button.TooltipText = name;
+    }
+
+    private static void Open(
+        FilterTheSpire2Config config,
+        NConfigDropdown dropdown,
+        IReadOnlyList<PropertyInfo> slots,
+        PropertyInfo slot,
+        Button openedFrom)
+    {
+        if (_openPopup != null)
+        {
+            return;
+        }
+
+        var pickedInOtherSlots = slots
+            .Where(other => other != slot)
+            .Select(other => other.GetValue(null))
+            .Where(value => !IsAny(value))
+            .ToList();
+
+        var items = ConfigDropdownUtilities.GetItems(dropdown);
+        var anyItem = items.FirstOrDefault(item => IsAny(item.Value));
+        if (anyItem == null)
+        {
+            return;
+        }
+
+        var current = slot.GetValue(null);
+        var any = ToChoice(anyItem);
+        var selected = any;
+        var relics = new List<RelicPickerChoice>();
+
+        foreach (var item in items)
+        {
+            if (item == anyItem || pickedInOtherSlots.Contains(item.Value))
+            {
+                continue;
+            }
+
+            var choice = ToChoice(item);
+            relics.Add(choice);
+            if (Equals(item.Value, current))
+            {
+                selected = choice;
+            }
+        }
+
+        var popup = RelicPickerPopup.Create(GetTitle(config, slot), any, relics, selected, GameFont, Close);
+
+        foreach (var button in popup.FindChildren("*", nameof(Button), owned: false).OfType<Button>())
+        {
+            PressOnControllerSelect(button);
+        }
+
+        _openPopup = popup;
+        openedFrom.GetTree().Root.AddChild(popup);
+        BlockHotkeysBehind(popup, Close);
+        return;
+
+        void Close()
+        {
+            ClosePopup();
+            if (GodotObject.IsInstanceValid(openedFrom) && openedFrom.IsVisibleInTree())
+            {
+                openedFrom.GrabFocus();
+            }
+        }
+
+        RelicPickerChoice ToChoice(NConfigDropdownItem.ItemData item) => new(
+            item.Text,
+            RelicImages.GetIcon(item.Value),
+            () => RelicImages.GetDescription(item.Value),
+            () => Select(config, dropdown, slot, isOwnSetting: slot == slots[0], item));
+    }
+
+    private static void Select(
+        FilterTheSpire2Config config,
+        NConfigDropdown dropdown,
+        PropertyInfo slot,
+        bool isOwnSetting,
+        NConfigDropdownItem.ItemData item)
+    {
+        if (isOwnSetting)
+        {
+            // Same as picking it in the dropdown, including whatever the config controllers added to it.
+            item.OnSet();
+            dropdown.SetFromProperty();
+            return;
+        }
+
+        slot.SetValue(null, item.Value);
+        config.Changed();
+    }
+
+    /// <summary>
+    /// Stops the settings screen from reacting to keys while the popup is open, and closes the popup on Escape or
+    /// the controller's back button. That's on release because the screen's own back button is: closing on press
+    /// would let the release close the settings too.
+    /// </summary>
+    private static void BlockHotkeysBehind(CanvasLayer popup, Action close)
+    {
+        var hotkeys = NHotkeyManager.Instance;
+        if (hotkeys == null)
+        {
+            return;
+        }
+
+        string[] backKeys = [MegaInput.cancel, MegaInput.pauseAndBack, MegaInput.back];
+
+        hotkeys.AddBlockingScreen(popup);
+        foreach (var key in backKeys)
+        {
+            hotkeys.PushHotkeyReleasedBinding(key, popup, close);
+        }
+
+        popup.TreeExiting += () =>
+        {
+            hotkeys.RemoveBlockingScreen(popup);
+            foreach (var key in backKeys)
+            {
+                hotkeys.RemoveHotkeyReleasedBinding(key, popup, close);
+            }
+        };
+    }
+
+    private static void ClosePopup()
+    {
+        var popup = _openPopup;
+        _openPopup = null;
+        if (popup != null && GodotObject.IsInstanceValid(popup))
+        {
+            popup.QueueFree();
+        }
+    }
+
+    /// <summary>Godot's own buttons only listen to ui_accept; the game's select action is ui_select.</summary>
+    private static void PressOnControllerSelect(Button button)
+    {
+        button.GuiInput += input =>
+        {
+            if (input.IsActionPressed(MegaInput.select) && !input.IsEcho())
+            {
+                button.AcceptEvent();
+                button.EmitSignal(BaseButton.SignalName.Pressed);
+            }
+        };
+    }
+
+    private static bool IsAny(object? value) => value?.ToString() == nameof(RelicOptions.Any);
+
+    /// <summary>A row with several slots has a general title, so its first slot has a separate one for the popup.</summary>
+    private static string GetTitle(FilterTheSpire2Config config, PropertyInfo slot)
+    {
+        var key = config.ModPrefix + StringHelper.Slugify(slot.Name);
+        return (LocString.GetIfExists("settings_ui", key + ".picker") ??
+                LocString.GetIfExists("settings_ui", key + ".title"))?.GetFormattedText() ?? slot.Name;
+    }
+}

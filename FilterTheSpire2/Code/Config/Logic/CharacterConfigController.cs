@@ -103,10 +103,10 @@ public static class CharacterConfigController
             RelicMasterItems[relicRarity] = items.ToList();
         }
         
-        RebuildDropdownForCharacter(relicRarity, dropdown, GetRelicOption(relicRarity), false);
+        RebuildDropdownForCharacter(relicRarity, dropdown, false);
     }
     
-    private static void RebuildDropdownForCharacter(RelicRarity relicRarity, NConfigDropdown dropdown, RelicOptions dropdownSelection, bool shouldCheckToReset)
+    private static void RebuildDropdownForCharacter(RelicRarity relicRarity, NConfigDropdown dropdown, bool shouldCheckToReset)
     {
         var source = RelicMasterItems[relicRarity];
 
@@ -139,63 +139,18 @@ public static class CharacterConfigController
             .SelectMany(c => c.Values)
             .SelectMany(r => r);
 
-        // Reset to Any if the selection is a character relic that's no longer listed: either the character changed,
-        // or (for common/uncommon/rare) a saved config picked a character relic before they were removed.
-        var selectionNoLongerListed = dropdownSelection != RelicOptions.Any && !relicPool.Contains(dropdownSelection);
-        if ((shouldCheckToReset || relicRarity != RelicRarity.Shop) && selectionNoLongerListed)
-        {
-            if (characterSpecificRelics.Contains(dropdownSelection))
-            {
-                var currentOptionLabelField = dropdown.GetType()
-                    .GetCachedField("_currentOptionLabel", BindingFlags.NonPublic | BindingFlags.Instance);
-                var currentOptionLabel = (MegaLabel)currentOptionLabelField?.GetValue(dropdown)!;
-                currentOptionLabel.SetTextAutoSize(nameof(RelicOptions.Any));
-                ResetRelicOption(relicRarity);
-            }
-        }
-
         ConfigDropdownUtilities.RefreshDropdownItems(dropdown, rebuilt);
+
+        // Reset to Any if a selection is a character relic that's no longer listed: either the character changed,
+        // or (for common/uncommon/rare) a saved config picked a character relic before they were removed.
+        if ((shouldCheckToReset || relicRarity != RelicRarity.Shop) &&
+            RelicSlots.Reset(relicRarity, relic => characterSpecificRelics.Contains(relic) && !relicPool.Contains(relic)))
+        {
+            dropdown.SetFromProperty();
+            ModConfig.SaveDebounced<FilterTheSpire2Config>();
+        }
     }
 
-    private static RelicOptions GetRelicOption(RelicRarity relicRarity)
-    {
-        switch (relicRarity)
-        {
-            case RelicRarity.Common:
-                return FilterTheSpire2Config.CommonRelic;
-            case RelicRarity.Uncommon:
-                return FilterTheSpire2Config.UncommonRelic;
-            case RelicRarity.Rare:
-                return FilterTheSpire2Config.RareRelic;
-            case RelicRarity.Shop:
-                return FilterTheSpire2Config.ShopRelic;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(relicRarity), relicRarity, null);
-        }
-    }
-    
-    private static void ResetRelicOption(RelicRarity relicRarity)
-    {
-        switch (relicRarity)
-        {
-            case RelicRarity.Common:
-                FilterTheSpire2Config.CommonRelic = RelicOptions.Any;
-                break;
-            case RelicRarity.Uncommon:
-                FilterTheSpire2Config.UncommonRelic = RelicOptions.Any;
-                break;
-            case RelicRarity.Rare:
-                FilterTheSpire2Config.RareRelic = RelicOptions.Any;
-                break;
-            case RelicRarity.Shop:
-                FilterTheSpire2Config.ShopRelic = RelicOptions.Any;
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(relicRarity), relicRarity, null);
-        }
-        ModConfig.SaveDebounced<FilterTheSpire2Config>();
-    }
-    
     #endregion
     
     #region Dependency dropdowns
@@ -231,7 +186,7 @@ public static class CharacterConfigController
     {
         foreach (var kvp in RelicDropdowns)
         {
-            RebuildDropdownForCharacter(kvp.Key, kvp.Value, GetRelicOption(kvp.Key), shouldCheckToReset);
+            RebuildDropdownForCharacter(kvp.Key, kvp.Value, shouldCheckToReset);
         }
 
         NeowConfigController.RefreshSubOptionRows(_optionContainer!);

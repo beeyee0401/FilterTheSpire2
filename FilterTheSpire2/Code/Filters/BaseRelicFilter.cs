@@ -13,11 +13,19 @@ namespace FilterTheSpire2.Code.Filters;
 /// while treasure chests pull from the front of the shared bag (TreasureRoomRelicSynchronizer), which has no
 /// character relics. For the first relic of a rarity to be the same whichever source the player finds first,
 /// it has to be at the front of both bags.
+///
+/// A relic taken from one bag is removed from the other (RelicFactory, RelicCmd.Obtain). So the Nth relic is the
+/// same whichever sources the earlier ones came from when both bags have it in the Nth place, behind the same
+/// N-1 relics in any order: once those are taken, it is at the front of both.
 /// </summary>
-public abstract class BaseRelicFilter(RelicOptions relicOption) : IFilter
+/// <param name="relicOption">The relic to look for.</param>
+/// <param name="index">Which relic of this rarity it has to be, counting from 0 (0 is the first one found).</param>
+public abstract class BaseRelicFilter(RelicOptions relicOption, int index = 0) : IFilter
 {
-    /// <summary>The relic that has to come first (or, for shop relics, last).</summary>
     public RelicOptions RelicOption => relicOption;
+
+    /// <summary>Which relic of this rarity it has to be, counting from 0.</summary>
+    public int Index => index;
 
     public abstract RelicRarity RelicRarity { get; }
 
@@ -35,12 +43,19 @@ public abstract class BaseRelicFilter(RelicOptions relicOption) : IFilter
         // Shop relics pull from the end of the player's list, and chests never roll shop rarity.
         if (SharedRelicCounter is not { } sharedCounter)
         {
-            return ShuffledPool(seed, RelicCounter, RelicRules.GetRelicPool(RelicRarity)).Last() == relicOption;
+            return ShuffledPool(seed, RelicCounter, RelicRules.GetRelicPool(RelicRarity))[^(index + 1)] == relicOption;
         }
 
         // The shared bag is cheaper (no character relics) and doesn't depend on the character, so check it first.
-        return ShuffledPool(seed, sharedCounter, RelicRules.GetSharedRelicPool(RelicRarity)).First() == relicOption &&
-               ShuffledPool(seed, RelicCounter, RelicRules.GetRelicPool(RelicRarity)).First() == relicOption;
+        var sharedBag = ShuffledPool(seed, sharedCounter, RelicRules.GetSharedRelicPool(RelicRarity));
+        if (sharedBag[index] != relicOption)
+        {
+            return false;
+        }
+
+        var playerBag = ShuffledPool(seed, RelicCounter, RelicRules.GetRelicPool(RelicRarity));
+        return playerBag[index] == relicOption &&
+               playerBag.Take(index).All(relic => sharedBag.IndexOf(relic, 0, index) >= 0);
     }
 
     private static List<RelicOptions> ShuffledPool(string seed, int counter, IEnumerable<RelicOptions> pool)

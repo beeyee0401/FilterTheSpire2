@@ -26,7 +26,7 @@ public static class FilterManager
 
         HandleAncientFilters(filters);
         AddBossFilters(filters);
-        AddFirstEventFilters(filters);
+        AddEventFilters(filters);
         AddNeowRelicOutcomeFilters(filters);
         AddCapsuleRelicOutcomeFilter(filters);
         AddPhialHolsterPotionFilter(filters);
@@ -127,29 +127,52 @@ public static class FilterManager
 
     private static void AddGenericRelicFilters(List<IFilter> filters)
     {
-        if (FilterTheSpire2Config.ShopRelic != RelicOptions.Any)
-        {
-            filters.Add(new ShopRelicFilter(FilterTheSpire2Config.ShopRelic));
-        }
+        AddRelicFilters(
+            filters,
+            (relic, index) => new ShopRelicFilter(relic, index),
+            FilterTheSpire2Config.ShopRelic,
+            FilterTheSpire2Config.SecondShopRelic,
+            FilterTheSpire2Config.ThirdShopRelic);
 
         if (ShouldSuppressGenericRelicFilters())
         {
             return;
         }
 
-        if (FilterTheSpire2Config.CommonRelic != RelicOptions.Any)
-        {
-            filters.Add(new CommonRelicFilter(FilterTheSpire2Config.CommonRelic));
-        }
+        AddRelicFilters(
+            filters,
+            (relic, index) => new CommonRelicFilter(relic, index),
+            FilterTheSpire2Config.CommonRelic,
+            FilterTheSpire2Config.SecondCommonRelic,
+            FilterTheSpire2Config.ThirdCommonRelic);
 
-        if (FilterTheSpire2Config.UncommonRelic != RelicOptions.Any)
-        {
-            filters.Add(new UncommonRelicFilter(FilterTheSpire2Config.UncommonRelic));
-        }
+        AddRelicFilters(
+            filters,
+            (relic, index) => new UncommonRelicFilter(relic, index),
+            FilterTheSpire2Config.UncommonRelic,
+            FilterTheSpire2Config.SecondUncommonRelic,
+            FilterTheSpire2Config.ThirdUncommonRelic);
 
-        if (FilterTheSpire2Config.RareRelic != RelicOptions.Any)
+        AddRelicFilters(
+            filters,
+            (relic, index) => new RareRelicFilter(relic, index),
+            FilterTheSpire2Config.RareRelic,
+            FilterTheSpire2Config.SecondRareRelic,
+            FilterTheSpire2Config.ThirdRareRelic);
+    }
+
+    /// <param name="relics">The configured first, second, third... relic of one rarity.</param>
+    private static void AddRelicFilters(
+        List<IFilter> filters,
+        Func<RelicOptions, int, BaseRelicFilter> create,
+        params RelicOptions[] relics)
+    {
+        for (var index = 0; index < relics.Length; index++)
         {
-            filters.Add(new RareRelicFilter(FilterTheSpire2Config.RareRelic));
+            if (relics[index] != RelicOptions.Any)
+            {
+                filters.Add(create(relics[index], index));
+            }
         }
     }
 
@@ -364,21 +387,39 @@ public static class FilterManager
         }
     }
 
-    private static void AddFirstEventFilters(List<IFilter> filters)
+    private static void AddEventFilters(List<IFilter> filters)
     {
-        if (FilterTheSpire2Config.Act1FirstEvent != EventOptions.Any)
-        {
-            filters.Add(new FirstEventFilter(FilterTheSpire2Config.Act1FirstEvent, 1));
-        }
+        AddEventFilters(
+            filters,
+            1,
+            FilterTheSpire2Config.Act1FirstEvent,
+            FilterTheSpire2Config.Act1SecondEvent,
+            FilterTheSpire2Config.Act1ThirdEvent);
 
-        if (FilterTheSpire2Config.Act2FirstEvent != EventOptions.Any)
-        {
-            filters.Add(new FirstEventFilter(FilterTheSpire2Config.Act2FirstEvent, 2));
-        }
+        AddEventFilters(
+            filters,
+            2,
+            FilterTheSpire2Config.Act2FirstEvent,
+            FilterTheSpire2Config.Act2SecondEvent,
+            FilterTheSpire2Config.Act2ThirdEvent);
 
-        if (FilterTheSpire2Config.Act3FirstEvent != EventOptions.Any)
+        AddEventFilters(
+            filters,
+            3,
+            FilterTheSpire2Config.Act3FirstEvent,
+            FilterTheSpire2Config.Act3SecondEvent,
+            FilterTheSpire2Config.Act3ThirdEvent);
+    }
+
+    /// <param name="events">The configured first, second, third... event of the act.</param>
+    private static void AddEventFilters(List<IFilter> filters, int actNum, params EventOptions[] events)
+    {
+        for (var index = 0; index < events.Length; index++)
         {
-            filters.Add(new FirstEventFilter(FilterTheSpire2Config.Act3FirstEvent, 3));
+            if (events[index] != EventOptions.Any)
+            {
+                filters.Add(new FirstEventFilter(events[index], actNum, index));
+            }
         }
     }
 

@@ -124,6 +124,7 @@ public static class ActGenerator
         act.RolledAncient = ancient;
         act.RolledBoss = boss;
         act.RolledFirstEvent = firstEvent;
+        act.RolledEvents = events;
     }
 
     private static void GenerateEncounterPool(
