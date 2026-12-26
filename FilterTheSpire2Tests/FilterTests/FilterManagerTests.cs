@@ -3,6 +3,7 @@ using FilterTheSpire2.Code.Ancients.Config;
 using FilterTheSpire2.Code.Cards;
 using FilterTheSpire2.Code.Characters;
 using FilterTheSpire2.Code.Config;
+using FilterTheSpire2.Code.Events;
 using FilterTheSpire2.Code.Filters;
 using FilterTheSpire2.Code.Filters.PotionFilters;
 using FilterTheSpire2.Code.Filters.RelicOutcomeFilters;
@@ -506,6 +507,40 @@ public class FilterManagerTests
         var filters = FilterManager.CreateFiltersFromSettings();
 
         Assert.AreEqual(1, filters.OfType<BossFilter>().Count());
+    }
+
+    #endregion
+
+    #region First event tests
+
+    [TestMethod]
+    public void CreateFiltersFromSettings_WhenFirstEventsConfigured_AddsFirstEventFilterPerAct()
+    {
+        FilterTheSpire2Config.Act1FirstEvent = EventOptions.UnrestSite;
+        FilterTheSpire2Config.Act2FirstEvent = EventOptions.SpiritGrafter;
+        FilterTheSpire2Config.Act3FirstEvent = EventOptions.Reflections;
+
+        var filters = FilterManager.CreateFiltersFromSettings()
+            .OfType<FirstEventFilter>()
+            .Select(f => (f.ActNum, f.EventOption))
+            .ToList();
+
+        CollectionAssert.AreEquivalent(
+            new List<(int, EventOptions)>
+            {
+                (1, EventOptions.UnrestSite),
+                (2, EventOptions.SpiritGrafter),
+                (3, EventOptions.Reflections),
+            },
+            filters);
+    }
+
+    [TestMethod]
+    public void CreateFiltersFromSettings_WhenFirstEventsAreAny_DoesNotAddFirstEventFilter()
+    {
+        var filters = FilterManager.CreateFiltersFromSettings();
+
+        Assert.IsFalse(filters.OfType<FirstEventFilter>().Any());
     }
 
     #endregion
