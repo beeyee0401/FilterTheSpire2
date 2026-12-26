@@ -2,6 +2,7 @@ using System.Reflection;
 using BaseLib.Config;
 using BaseLib.Config.UI;
 using FilterTheSpire2.Code.Ancients.Config;
+using FilterTheSpire2.Code.Cards;
 using FilterTheSpire2.Code.Config.Logic;
 using FilterTheSpire2.Code.Events;
 using FilterTheSpire2.Code.Relics;
@@ -13,6 +14,7 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Nodes.Screens.Settings;
 using MegaCrit.Sts2.addons.mega_text;
 
@@ -20,7 +22,8 @@ namespace FilterTheSpire2.Code.Config.UI;
 
 /// <summary>
 /// Replaces a relic setting's dropdown with buttons that show the picked relic's image and open
-/// <see cref="RelicPickerPopup"/>. Event settings get the same button, which opens <see cref="EventPickerPopup"/>.
+/// <see cref="RelicPickerPopup"/>. Event settings get the same button, which opens <see cref="EventPickerPopup"/>, and
+/// so do card settings, which open <see cref="CardPickerScreen"/>.
 ///
 /// The dropdown stays in the row, hidden, and still decides which options are offered and what picking one does.
 /// That way the config controllers, which filter and wrap dropdown items, work the same for both.
@@ -51,11 +54,14 @@ public static class RelicPicker
 
     private static CanvasLayer? _openPopup;
 
-    public static bool HasPicker(PropertyInfo property) => IsRelicSetting(property) || IsEventSetting(property);
+    public static bool HasPicker(PropertyInfo property) =>
+        IsRelicSetting(property) || IsEventSetting(property) || IsCardSetting(property);
 
     public static bool IsRelicSetting(PropertyInfo property) => RelicOptionTypes.Contains(property.PropertyType);
 
     private static bool IsEventSetting(PropertyInfo property) => property.PropertyType == typeof(EventOptions);
+
+    private static bool IsCardSetting(PropertyInfo property) => property.PropertyType == typeof(CardOptions);
 
     /// <param name="config">The mod's config.</param>
     /// <param name="row">The setting's generated row.</param>
@@ -236,7 +242,11 @@ public static class RelicPicker
         PropertyInfo slot,
         Button openedFrom)
     {
-        if (IsEventSetting(slot))
+        if (IsCardSetting(slot))
+        {
+            OpenCardScreen(config, dropdown, slot, openedFrom);
+        }
+        else if (IsEventSetting(slot))
         {
             OpenPopup(config, dropdown, slots, slot, openedFrom, ToEventChoice, EventPickerPopup.Create);
         }
@@ -337,14 +347,59 @@ public static class RelicPicker
         BlockHotkeysBehind(popup, Close);
         return;
 
-        void Close()
+        void Close() => CloseAndFocus(openedFrom);
+    }
+
+    private static void CloseAndFocus(Button openedFrom)
+    {
+        ClosePopup();
+        if (GodotObject.IsInstanceValid(openedFrom) && openedFrom.IsVisibleInTree())
         {
-            ClosePopup();
-            if (GodotObject.IsInstanceValid(openedFrom) && openedFrom.IsVisibleInTree())
+            openedFrom.GrabFocus();
+        }
+    }
+
+    private static void OpenCardScreen(
+        FilterTheSpire2Config config,
+        NConfigDropdown dropdown,
+        PropertyInfo setting,
+        Button openedFrom)
+    {
+        var items = ConfigDropdownUtilities.GetItems(dropdown);
+        var anyItem = items.FirstOrDefault(item => IsAny(item.Value));
+        if (anyItem == null || GetSettingsScreen(openedFrom) is not { } settings)
+        {
+            return;
+        }
+
+        CardPickerScreen.Open(
+            settings,
+            GetTitle(config, setting),
+            anyItem.Text,
+            () => SelectItem(anyItem),
+            items
+                .Where(item => item != anyItem)
+                .Select(item => new CardPickerChoice(item.Value!.ToString()!, () => SelectItem(item)))
+                .ToList(),
+            setting.GetValue(null)?.ToString(),
+            GameFont,
+            () => CloseAndFocus(openedFrom));
+        return;
+
+        void SelectItem(NConfigDropdownItem.ItemData item) => Select(config, dropdown, setting, isOwnSetting: true, item);
+    }
+
+    private static NSubmenu? GetSettingsScreen(Node node)
+    {
+        for (var parent = node.GetParent(); parent != null; parent = parent.GetParent())
+        {
+            if (parent is NSubmenu screen)
             {
-                openedFrom.GrabFocus();
+                return screen;
             }
         }
+
+        return null;
     }
 
     private static void Select(
@@ -399,6 +454,8 @@ public static class RelicPicker
 
     private static void ClosePopup()
     {
+        CardPickerScreen.Close();
+
         var popup = _openPopup;
         _openPopup = null;
         if (popup != null && GodotObject.IsInstanceValid(popup))
@@ -408,7 +465,7 @@ public static class RelicPicker
     }
 
     /// <summary>Godot's own buttons only listen to ui_accept; the game's select action is ui_select.</summary>
-    private static void PressOnControllerSelect(Button button)
+    internal static void PressOnControllerSelect(Button button)
     {
         button.GuiInput += input =>
         {
@@ -424,7 +481,7 @@ public static class RelicPicker
     /// A clicked button keeps the focus until something else takes it, which only matters when navigating by
     /// controller or keyboard. So, like the game's dropdowns, it's only shown then.
     /// </summary>
-    private static void ShowFocusOnlyForController(Button button)
+    internal static void ShowFocusOnlyForController(Button button)
     {
         button.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
         button.FocusEntered += () => button.AddThemeStyleboxOverride(

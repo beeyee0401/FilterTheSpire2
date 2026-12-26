@@ -40,6 +40,12 @@ To unify your saves, you can use the [UnifiedSavePath](https://www.nexusmods.com
 - A 2nd or 3rd common, uncommon or rare relic only matches seeds where you get it no matter which chests, elites or events the relics come from. For your character's own relics only elites and events count, because chests never hold them. If you open a chest first, it can give you a different relic of that rarity before your character relic. A 2nd or 3rd relic is much rarer than a 1st relic, so those searches take longer, and picking several relics of the same rarity can take a very long time.
 - Shop relics count one per shop you visit.
 
+# Picking cards
+
+- Card settings open the game's own Compendium screen, with its search, filters and sorting. It only lists the cards that setting can give you.
+- Click a card to pick it, or right-click to enlarge it. Click the picked card again, or the **Any** button, to clear it.
+- Cards you haven't come across yet are shown too, and you can pick them.
+
 # GPU acceleration (experimental)
 
 Off by default. Turn on **Use GPU acceleration** in the mod config (Performance section). When it is off, the original CPU-only search runs exactly as before.
