@@ -155,12 +155,20 @@ public class RelicFirstFromAnySourceTests
     }
 
     [TestMethod]
-    public void CharacterRelics_NeverMatch_BecauseChestsNeverOfferThem()
+    public void CharacterRelics_MatchWheneverFirstFromElites_BecauseChestsNeverOfferThem()
     {
         FilterTheSpire2Config.Character = CharacterOptions.Ironclad;
         var filter = new CommonRelicFilter(RelicOptions.RedSkull);
+        var matches = 0;
 
-        Assert.IsFalse(Seeds().Any(seed => filter.IsSeedValid(FilterTestHelpers.Request(), seed)));
+        foreach (var seed in Seeds())
+        {
+            var expected = EliteFront(seed) == RelicOptions.RedSkull;
+            Assert.AreEqual(expected, filter.IsSeedValid(FilterTestHelpers.Request(), seed), seed);
+            matches += expected ? 1 : 0;
+        }
+
+        Assert.IsGreaterThan(0, matches, "Expected at least one matching seed in the sample");
     }
 
     [TestMethod]

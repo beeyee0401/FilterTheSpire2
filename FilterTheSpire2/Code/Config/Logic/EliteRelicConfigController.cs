@@ -3,13 +3,12 @@ using BaseLib.Config;
 using BaseLib.Config.UI;
 using FilterTheSpire2.Code.Relics;
 using Godot;
-using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Entities.Relics;
 
 namespace FilterTheSpire2.Code.Config.Logic;
 
 /// <summary>
-/// Limits the elite relic dropdowns to relics elites can drop: common, uncommon and rare ones, including
+/// Limits the elite relic settings to relics elites can drop: common, uncommon and rare ones, including
 /// the chosen character's.
 /// </summary>
 public static class EliteRelicConfigController
@@ -55,8 +54,8 @@ public static class EliteRelicConfigController
                 .ThenBy(item => ((RelicOptions)item.Value!).ToString())
                 .ToList();
 
-            ResetIfNotListed(propName, dropdown, items);
             ConfigDropdownUtilities.RefreshDropdownItems(dropdown, items);
+            ResetIfNotListed(propName, dropdown, items);
         }
     }
 
@@ -74,12 +73,7 @@ public static class EliteRelicConfigController
         }
 
         property.SetValue(null, RelicOptions.Any);
-
-        var labelField = dropdown.GetType()
-            .GetCachedField("_currentOptionLabel", BindingFlags.NonPublic | BindingFlags.Instance);
-        var label = (MegaLabel?)labelField?.GetValue(dropdown);
-        label?.SetTextAutoSize(nameof(RelicOptions.Any));
-
+        dropdown.SetFromProperty();
         ModConfig.SaveDebounced<FilterTheSpire2Config>();
     }
 }

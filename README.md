@@ -22,7 +22,7 @@ These choose the relics your first three elites drop, in order. Unlike the first
 - Rerolling a card reward, or an event that gives a random card or potion, can still change the drop. So can getting relics from anywhere else.
 - If your Neow relic gives cards, potions or relics, pick it in the Neow filter so it's counted.
 - The mod assumes you take each elite's and chest's relic.
-- If you don't want to plan the route, use the first common/uncommon/rare relic filters, which hold whichever way you go.
+- If you don't want to plan the route, use the first common/uncommon/rare relic filters, which don't depend on the number of fights. Your character's own relics are the exception to watch: a chest opened first can change those.
 
 <img width="1517" height="1225" alt="image" src="https://github.com/user-attachments/assets/0a4b09d6-bd86-49f9-bd0b-4992565a06e5" />
 
@@ -43,6 +43,13 @@ To unify your saves, you can use the [UnifiedSavePath](https://www.nexusmods.com
 - In-game, change to profile A
 - start a run, just to make sure it saves across the next restart
 
+# Picking relics
+
+- Relics are picked by their image: click a relic setting to open the grid, and hover over a relic to read what it does.
+- Common, uncommon, rare and shop relics have three buttons, for the 1st, 2nd and 3rd one you find.
+- A 2nd or 3rd common, uncommon or rare relic only matches seeds where you get it no matter which chests, elites or events the relics come from. For your character's own relics only elites and events count, because chests never hold them. If you open a chest first, it can give you a different relic of that rarity before your character relic. A 2nd or 3rd relic is much rarer than a 1st relic, so those searches take longer, and picking several relics of the same rarity can take a very long time.
+- Shop relics count one per shop you visit.
+
 # GPU acceleration (experimental)
 
 Off by default. Turn on **Use GPU acceleration** in the mod config (Performance section). When it is off, the original CPU-only search runs exactly as before.
@@ -55,7 +62,7 @@ When it is on, the search runs inside the game as usual, but seeds are first pre
   - **the Act 2 / Act 3 ancients' relic offers** (Orobas, Pael, Tezcatara, Darv, Nonupeipe, Tanx, Vakuu). The GPU checks what the ancient would offer; whether that ancient actually appears in the act is still checked on the CPU.
   - **Act 1 location, Act 1 boss and Act 1 first event**
   - **Neow follow-ups**: New Leaf / Leafy Poultice / Arcane Scroll cards, Kaleidoscope / Lead Paperweight / Lost Coffer card rewards, Lost Coffer and Phial Holster potions, capsule relics, and Neow's Bones (its two relics and its curse). Up to five of these at once.
-  - **the first common, uncommon, rare and shop relic**
+  - **the first, second and third common, uncommon, rare and shop relic** (up to four relics at once; the CPU checks the rest)
 
   Not yet on the GPU: an ancient picked with relic set to Any, and bosses and events past Act 1. With no ported filter set, the GPU option just runs the CPU search.
 - Every GPU search first checks each GPU filter against the mod's normal CPU filter on about sixteen thousand random seeds; a filter that disagrees is left to the CPU for that search (logged). On the first GPU search of a session the mod also checks the GPU against the game's own code on a few thousand seeds. If anything disagrees (for example after a game patch), or if no usable GPU is found, it uses the CPU search and writes the reason to the game log. The search overlay shows which one is running.

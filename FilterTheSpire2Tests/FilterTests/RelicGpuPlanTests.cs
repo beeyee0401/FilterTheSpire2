@@ -93,9 +93,9 @@ public class RelicGpuPlanTests
     }
 
     [TestMethod]
-    public void CharacterRelicRejectsEverySeedLikeTheCpu()
+    public void CharacterRelicOnlyChecksThePlayersListLikeTheCpu()
     {
-        // Treasure chests never hold character relics, so a common/uncommon/rare one can never be first in both lists.
+        // Treasure chests never hold character relics, so only the list for elites and events matters.
         FilterTheSpire2Config.Character = CharacterOptions.Defect;
         var characterRelic = RelicRules.CharacterSpecificRelics[CharacterOptions.Defect]
             .First(kv => kv.Key == RelicRarity.Rare && kv.Value.Count > 0).Value.First();
@@ -103,8 +103,9 @@ public class RelicGpuPlanTests
         var filter = new RareRelicFilter(characterRelic);
         var build = GpuPlanBuilder.Build(FilterTestHelpers.Request(filters: [filter]));
 
-        Assert.AreEqual((int)GpuRelicKind.Never, build.Plan.Relic1.Kind);
-        Assert.AreEqual(0, AssertStageMatchesCpu(filter));
+        Assert.AreEqual((int)GpuRelicKind.Positions, build.Plan.Relic1.Kind);
+        Assert.AreEqual(0, build.Plan.Relic1.Length1);
+        Assert.IsGreaterThan(0, AssertStageMatchesCpu(filter));
     }
 
     [TestMethod]

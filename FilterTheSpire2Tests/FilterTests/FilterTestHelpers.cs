@@ -60,9 +60,17 @@ internal static class FilterTestHelpers
         FilterTheSpire2Config.DarvOptions = DarvOptions.Any;
 
         FilterTheSpire2Config.CommonRelic = RelicOptions.Any;
+        FilterTheSpire2Config.SecondCommonRelic = RelicOptions.Any;
+        FilterTheSpire2Config.ThirdCommonRelic = RelicOptions.Any;
         FilterTheSpire2Config.UncommonRelic = RelicOptions.Any;
+        FilterTheSpire2Config.SecondUncommonRelic = RelicOptions.Any;
+        FilterTheSpire2Config.ThirdUncommonRelic = RelicOptions.Any;
         FilterTheSpire2Config.RareRelic = RelicOptions.Any;
+        FilterTheSpire2Config.SecondRareRelic = RelicOptions.Any;
+        FilterTheSpire2Config.ThirdRareRelic = RelicOptions.Any;
         FilterTheSpire2Config.ShopRelic = RelicOptions.Any;
+        FilterTheSpire2Config.SecondShopRelic = RelicOptions.Any;
+        FilterTheSpire2Config.ThirdShopRelic = RelicOptions.Any;
 
         FilterTheSpire2Config.EliteRelic1 = RelicOptions.Any;
         FilterTheSpire2Config.EliteRelic2 = RelicOptions.Any;
