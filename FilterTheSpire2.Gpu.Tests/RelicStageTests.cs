@@ -116,6 +116,28 @@ public sealed class RelicStageTests
     }
 
     [TestMethod]
+    public void LaterPlacesMatchShuffles()
+    {
+        foreach (var oneDraw in OneDrawModes)
+        foreach (var index in new[] { 1, 2 })
+        {
+            AssertMatches($"front #{index} mode {oneDraw}",
+                GpuRelicStages.Build(117, [(7, PlayerPool, false)], index), oneDraw,
+                seed => Shuffled(seed, 7, PlayerPool, oneDraw)[index] == 117);
+
+            AssertMatches($"back #{index} mode {oneDraw}",
+                GpuRelicStages.Build(312, [(9, ShopPool, true)], index), oneDraw,
+                seed => Shuffled(seed, 9, ShopPool, oneDraw)[^(index + 1)] == 312);
+
+            AssertMatches($"both lists #{index} mode {oneDraw}",
+                GpuRelicStages.Build(117, [(1, SharedPool, false), (7, PlayerPool, false)], index), oneDraw,
+                seed => Shuffled(seed, 1, SharedPool, oneDraw)[index] == 117 &&
+                        Shuffled(seed, 7, PlayerPool, oneDraw)[index] == 117,
+                expectSome: null);
+        }
+    }
+
+    [TestMethod]
     public void RelicMissingFromAListRejectsEverything()
     {
         // A character relic: in the player's list but never in the chests' list.

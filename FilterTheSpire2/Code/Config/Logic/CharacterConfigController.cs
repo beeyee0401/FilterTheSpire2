@@ -8,6 +8,7 @@ using FilterTheSpire2.Code.Relics;
 using Godot;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.Localization;
 
 namespace FilterTheSpire2.Code.Config.Logic;
 
@@ -26,6 +27,7 @@ public static class CharacterConfigController
     private static readonly Dictionary<RelicRarity, ColorRect> RelicDividers = new();
     private static readonly Dictionary<string, List<NConfigDropdownItem.ItemData>> CardMasterItems = new();
     private static readonly Dictionary<string, bool> CardRowVisibility = new();
+    private static MegaRichTextLabel? _characterNote;
     
     private static readonly (string PropName, NeowOptions option)[] CardSlots =
     [
@@ -59,6 +61,7 @@ public static class CharacterConfigController
         CardRows.Clear();
         CardRowVisibility.Clear();
         CardDividers.Clear();
+        _characterNote = null;
         
         _currentCharacterSelection = FilterTheSpire2Config.Character;
         RebuildCharacterDropdown(optionContainer);
@@ -103,18 +106,15 @@ public static class CharacterConfigController
             RelicMasterItems[relicRarity] = items.ToList();
         }
         
-        RebuildDropdownForCharacter(relicRarity, dropdown, GetRelicOption(relicRarity), false);
+        RebuildDropdownForCharacter(relicRarity, dropdown, false);
     }
     
-    private static void RebuildDropdownForCharacter(RelicRarity relicRarity, NConfigDropdown dropdown, RelicOptions dropdownSelection, bool shouldCheckToReset)
+    private static void RebuildDropdownForCharacter(RelicRarity relicRarity, NConfigDropdown dropdown, bool shouldCheckToReset)
     {
         var source = RelicMasterItems[relicRarity];
 
-        // Character relics can never be guaranteed as the first common/uncommon/rare relic, because
-        // treasure chests draw from the shared bag, which never contains them. Shop relics only come from shops.
-        var relicPool = (relicRarity == RelicRarity.Shop
-            ? RelicRules.GetRelicPool(relicRarity)
-            : RelicRules.GetSharedRelicPool(relicRarity)).ToHashSet();
+        // The picked character's relics are listed too; with no character picked, only the ones everybody can find.
+        var relicPool = RelicRules.GetRelicDisplayPool(relicRarity).ToHashSet();
         
         var rebuilt = new List<NConfigDropdownItem.ItemData>();
         foreach (var item in source)
@@ -135,67 +135,17 @@ public static class CharacterConfigController
             rebuilt.Add(item);
         }
 
-        var characterSpecificRelics = RelicRules.CharacterSpecificRelics.Values
-            .SelectMany(c => c.Values)
-            .SelectMany(r => r);
-
-        // Reset to Any if the selection is a character relic that's no longer listed: either the character changed,
-        // or (for common/uncommon/rare) a saved config picked a character relic before they were removed.
-        var selectionNoLongerListed = dropdownSelection != RelicOptions.Any && !relicPool.Contains(dropdownSelection);
-        if ((shouldCheckToReset || relicRarity != RelicRarity.Shop) && selectionNoLongerListed)
-        {
-            if (characterSpecificRelics.Contains(dropdownSelection))
-            {
-                var currentOptionLabelField = dropdown.GetType()
-                    .GetCachedField("_currentOptionLabel", BindingFlags.NonPublic | BindingFlags.Instance);
-                var currentOptionLabel = (MegaLabel)currentOptionLabelField?.GetValue(dropdown)!;
-                currentOptionLabel.SetTextAutoSize(nameof(RelicOptions.Any));
-                ResetRelicOption(relicRarity);
-            }
-        }
-
         ConfigDropdownUtilities.RefreshDropdownItems(dropdown, rebuilt);
+
+        // Reset to Any if a selection is another character's relic.
+        if ((shouldCheckToReset || relicRarity != RelicRarity.Shop) &&
+            RelicSlots.Reset(relicRarity, relic => RelicRules.IsCharacterRelic(relic) && !relicPool.Contains(relic)))
+        {
+            dropdown.SetFromProperty();
+            ModConfig.SaveDebounced<FilterTheSpire2Config>();
+        }
     }
 
-    private static RelicOptions GetRelicOption(RelicRarity relicRarity)
-    {
-        switch (relicRarity)
-        {
-            case RelicRarity.Common:
-                return FilterTheSpire2Config.CommonRelic;
-            case RelicRarity.Uncommon:
-                return FilterTheSpire2Config.UncommonRelic;
-            case RelicRarity.Rare:
-                return FilterTheSpire2Config.RareRelic;
-            case RelicRarity.Shop:
-                return FilterTheSpire2Config.ShopRelic;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(relicRarity), relicRarity, null);
-        }
-    }
-    
-    private static void ResetRelicOption(RelicRarity relicRarity)
-    {
-        switch (relicRarity)
-        {
-            case RelicRarity.Common:
-                FilterTheSpire2Config.CommonRelic = RelicOptions.Any;
-                break;
-            case RelicRarity.Uncommon:
-                FilterTheSpire2Config.UncommonRelic = RelicOptions.Any;
-                break;
-            case RelicRarity.Rare:
-                FilterTheSpire2Config.RareRelic = RelicOptions.Any;
-                break;
-            case RelicRarity.Shop:
-                FilterTheSpire2Config.ShopRelic = RelicOptions.Any;
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(relicRarity), relicRarity, null);
-        }
-        ModConfig.SaveDebounced<FilterTheSpire2Config>();
-    }
-    
     #endregion
     
     #region Dependency dropdowns
@@ -231,7 +181,7 @@ public static class CharacterConfigController
     {
         foreach (var kvp in RelicDropdowns)
         {
-            RebuildDropdownForCharacter(kvp.Key, kvp.Value, GetRelicOption(kvp.Key), shouldCheckToReset);
+            RebuildDropdownForCharacter(kvp.Key, kvp.Value, shouldCheckToReset);
         }
 
         NeowConfigController.RefreshSubOptionRows(_optionContainer!);
@@ -306,7 +256,51 @@ public static class CharacterConfigController
                 RebuildCardDropdownForCharacter(propName, dropdown, shouldCheckToReset: true);
             }
         }
+
+        UpdateCharacterNote(container);
         SimpleModConfig.SetupFocusNeighbors(optionContainer);
+    }
+
+    /// <summary>The picked Neow relics whose card rows are hidden because no character is picked.</summary>
+    public static List<NeowOptions> GetRelicsNeedingCharacter()
+    {
+        return FilterTheSpire2Config.Character != CharacterOptions.Any
+            ? []
+            : CardSlots
+                .Select(slot => slot.option)
+                .Distinct()
+                .Where(FilterTheSpire2Config.IsNeowOutcomeActive)
+                .ToList();
+    }
+
+    /// <summary>
+    /// Which cards those relics can give depends on the character, so without one there is nothing to choose from.
+    /// This says so where the rows would be.
+    /// </summary>
+    private static void UpdateCharacterNote(Control container)
+    {
+        var relics = GetRelicsNeedingCharacter();
+
+        if (_characterNote == null)
+        {
+            if (relics.Count == 0)
+            {
+                return;
+            }
+
+            _characterNote = ModConfig.CreateRawLabelControl("", 24);
+            _characterNote.Name = "CharacterNote";
+            _characterNote.CustomMinimumSize = new Vector2(0f, 64f);
+            container.AddChild(_characterNote);
+        }
+
+        _characterNote.Visible = relics.Count > 0;
+
+        var prefix = ModConfigRegistry.Get<FilterTheSpire2Config>()?.ModPrefix;
+        var names = relics.Select(relic =>
+            LocString.GetIfExists("settings_ui", $"{prefix}NEOW_OPTIONS.{relic}")?.GetRawText() ?? relic.ToString());
+        var note = LocString.GetIfExists("settings_ui", $"{prefix}CHOOSE_CHARACTER_NOTE")?.GetRawText();
+        _characterNote.Text = $"[gold]{string.Join(", ", names)}:[/gold] {note}";
     }
     
     public static void RefreshCardRows(Control optionContainer)

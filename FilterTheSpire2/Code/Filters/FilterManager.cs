@@ -127,29 +127,52 @@ public static class FilterManager
 
     private static void AddGenericRelicFilters(List<IFilter> filters)
     {
-        if (FilterTheSpire2Config.ShopRelic != RelicOptions.Any)
-        {
-            filters.Add(new ShopRelicFilter(FilterTheSpire2Config.ShopRelic));
-        }
+        AddRelicFilters(
+            filters,
+            (relic, index, _) => new ShopRelicFilter(relic, index),
+            FilterTheSpire2Config.ShopRelic,
+            FilterTheSpire2Config.SecondShopRelic,
+            FilterTheSpire2Config.ThirdShopRelic);
 
         if (ShouldSuppressGenericRelicFilters())
         {
             return;
         }
 
-        if (FilterTheSpire2Config.CommonRelic != RelicOptions.Any)
-        {
-            filters.Add(new CommonRelicFilter(FilterTheSpire2Config.CommonRelic));
-        }
+        AddRelicFilters(
+            filters,
+            (relic, index, earlier) => new CommonRelicFilter(relic, index, earlier),
+            FilterTheSpire2Config.CommonRelic,
+            FilterTheSpire2Config.SecondCommonRelic,
+            FilterTheSpire2Config.ThirdCommonRelic);
 
-        if (FilterTheSpire2Config.UncommonRelic != RelicOptions.Any)
-        {
-            filters.Add(new UncommonRelicFilter(FilterTheSpire2Config.UncommonRelic));
-        }
+        AddRelicFilters(
+            filters,
+            (relic, index, earlier) => new UncommonRelicFilter(relic, index, earlier),
+            FilterTheSpire2Config.UncommonRelic,
+            FilterTheSpire2Config.SecondUncommonRelic,
+            FilterTheSpire2Config.ThirdUncommonRelic);
 
-        if (FilterTheSpire2Config.RareRelic != RelicOptions.Any)
+        AddRelicFilters(
+            filters,
+            (relic, index, earlier) => new RareRelicFilter(relic, index, earlier),
+            FilterTheSpire2Config.RareRelic,
+            FilterTheSpire2Config.SecondRareRelic,
+            FilterTheSpire2Config.ThirdRareRelic);
+    }
+
+    /// <param name="relics">The configured first, second, third... relic of one rarity.</param>
+    private static void AddRelicFilters(
+        List<IFilter> filters,
+        Func<RelicOptions, int, IReadOnlyCollection<RelicOptions>, BaseRelicFilter> create,
+        params RelicOptions[] relics)
+    {
+        for (var index = 0; index < relics.Length; index++)
         {
-            filters.Add(new RareRelicFilter(FilterTheSpire2Config.RareRelic));
+            if (relics[index] != RelicOptions.Any)
+            {
+                filters.Add(create(relics[index], index, relics.Take(index).Where(RelicRules.IsCharacterRelic).ToList()));
+            }
         }
     }
 
