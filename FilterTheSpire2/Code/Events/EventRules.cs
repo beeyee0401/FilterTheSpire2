@@ -1,14 +1,14 @@
 using System.Collections.Immutable;
 using FilterTheSpire2.Code.Acts;
+using FilterTheSpire2.Code.Ancients.Config;
 
 namespace FilterTheSpire2.Code.Events;
 
 public static class EventRules
 {
-    // Order matches ModelDb.AllSharedEvents. WarHistorianRepy is deliberately included here for
-    // completeness of the "shared" concept, but is always excluded from the actual shuffle pools
-    // below — its IsAllowed always returns false; it only appears via the Lantern Key quest card
-    // override (see GetValidEvents / FirstEventFilter), never through the normal shuffle.
+    // Order matches ModelDb.AllSharedEvents. WarHistorianRepy is shuffled with the rest, so it has to
+    // stay in this list, but its IsAllowed always returns false: the game skips over it, and it only
+    // appears via the Lantern Key quest card override.
     public static readonly ImmutableArray<EventOptions> SharedEvents =
     [
         EventOptions.BrainLeech,
@@ -63,6 +63,19 @@ public static class EventRules
         return !ActIndexRestrictions.TryGetValue(option, out var allowed) || allowed.Contains(actIndex);
     }
 
+    /// <summary>
+    /// Whether the game can ever show this event from the act's shuffled list, going only by what the
+    /// seed decides: the act and its Ancient. Conditions that depend on how the run is played (health,
+    /// gold, floor, potions, deck) are not modeled.
+    /// </summary>
+    public static bool CanAppearInAct(EventOptions option, int actIndex, Ancient ancient) => option switch
+    {
+        EventOptions.WarHistorianRepy => false,
+        EventOptions.ShrineOfTheWarlord => ancient != Ancient.Tanx,
+        EventOptions.ThermaeNonupeipe => ancient != Ancient.Nonupeipe,
+        _ => IsAllowedForActIndex(option, actIndex)
+    };
+
     private static ImmutableArray<EventOptions> GetOwnEventsForLocation(ActLocations location) => location switch
     {
         ActLocations.Overgrowth => ActDefinition.Overgrowth.ActEvents,
@@ -73,12 +86,13 @@ public static class EventRules
     };
 
     /// <summary>
-    /// Events valid to filter on for an act given its currently configured location — mirrors
-    /// BossRules.GetValidBosses. Includes the act-gated shared pool, and (Act 3 only) the
-    /// WarHistorianRepy override option, which is never part of the natural shuffle but is always
-    /// the first event of Act 3 if the player holds the Lantern Key quest card.
+    /// Events valid to filter on for an act given its currently configured location and Ancient — mirrors
+    /// BossRules.GetValidBosses. Includes the act-gated shared pool.
     /// </summary>
-    public static IEnumerable<EventOptions> GetValidEvents(int actNum, ActLocations selectedLocation)
+    public static IEnumerable<EventOptions> GetValidEvents(
+        int actNum,
+        ActLocations selectedLocation,
+        Ancient selectedAncient = Ancient.Any)
     {
         var actIndex = actNum - 1;
 
@@ -86,11 +100,8 @@ public static class EventRules
             ? ActLocationRules.ActsByIndex[actIndex].SelectMany(a => GetOwnEventsForLocation(a)).Distinct()
             : GetOwnEventsForLocation(selectedLocation);
 
-        var sharedForAct = SharedEvents
-            .Where(e => e != EventOptions.WarHistorianRepy && IsAllowedForActIndex(e, actIndex));
-
-        var result = ownEvents.Concat(sharedForAct);
-
-        return result;
+        return ownEvents
+            .Concat(SharedEvents)
+            .Where(e => CanAppearInAct(e, actIndex, selectedAncient));
     }
 }

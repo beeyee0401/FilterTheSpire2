@@ -17,8 +17,8 @@ public static class RelicPickerPopup
     private const float ScrollBarRoom = 20f;
     private const float MaxGridHeight = 5.5f * (CellSize + CellGap);
 
-    private static readonly Color Cream = new(0.91f, 0.86f, 0.74f);
-    private static readonly Color Gold = new(0.94f, 0.78f, 0.32f);
+    internal static readonly Color Cream = new(0.91f, 0.86f, 0.74f);
+    internal static readonly Color Gold = new(0.94f, 0.78f, 0.32f);
 
     /// <param name="title">What is being picked, e.g. "Second rare relic".</param>
     /// <param name="any">The choice that clears the pick.</param>
@@ -34,40 +34,7 @@ public static class RelicPickerPopup
         Font? font,
         Action close)
     {
-        var overlay = new CanvasLayer { Name = "RelicPicker", Layer = 100 };
-
-        var root = new Control { MouseFilter = Control.MouseFilterEnum.Stop };
-        root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        if (font != null)
-        {
-            root.Theme = new Theme { DefaultFont = font };
-        }
-        overlay.AddChild(root);
-
-        var dim = new ColorRect { Color = new Color(0f, 0f, 0f, 0.8f) };
-        dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        dim.GuiInput += input =>
-        {
-            if (input is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left })
-            {
-                close();
-            }
-        };
-        root.AddChild(dim);
-
-        var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        root.AddChild(center);
-
-        var panel = new PanelContainer();
-        panel.AddThemeStyleboxOverride("panel", Box(new Color(0.09f, 0.13f, 0.17f), Cream with { A = 0.35f }, 2, 24));
-        center.AddChild(panel);
-
-        var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 14);
-        panel.AddChild(column);
-
-        column.AddChild(Text(title, 34, Gold));
+        var (overlay, column) = CreateFrame(title, font, close);
 
         var gridWidth = Columns * (CellSize + CellGap) - CellGap;
         var rows = Mathf.CeilToInt(relics.Count / (float)Columns);
@@ -127,22 +94,71 @@ public static class RelicPickerPopup
         column.AddChild(name);
         column.AddChild(description);
 
+        var anyButton = AddBottomButtons(column, any.Name, selected == any, () => Pick(any), close);
+
+        Describe(selected);
+        overlay.Ready += () => (focusFirst ?? anyButton).GrabFocus();
+
+        return overlay;
+    }
+
+    /// <summary>The dimmed screen with a titled panel in the middle, which the picker fills from top to bottom.</summary>
+    internal static (CanvasLayer Overlay, VBoxContainer Column) CreateFrame(string title, Font? font, Action close)
+    {
+        var overlay = new CanvasLayer { Name = "OptionPicker", Layer = 100 };
+
+        var root = new Control { MouseFilter = Control.MouseFilterEnum.Stop };
+        root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        if (font != null)
+        {
+            root.Theme = new Theme { DefaultFont = font };
+        }
+        overlay.AddChild(root);
+
+        var dim = new ColorRect { Color = new Color(0f, 0f, 0f, 0.8f) };
+        dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        dim.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left })
+            {
+                close();
+            }
+        };
+        root.AddChild(dim);
+
+        var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        root.AddChild(center);
+
+        var panel = new PanelContainer();
+        panel.AddThemeStyleboxOverride("panel", Box(new Color(0.09f, 0.13f, 0.17f), Cream with { A = 0.35f }, 2, 24));
+        center.AddChild(panel);
+
+        var column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", 14);
+        panel.AddChild(column);
+
+        column.AddChild(Text(title, 34, Gold));
+        return (overlay, column);
+    }
+
+    /// <summary>The buttons below the choices, to clear the pick or keep it.</summary>
+    /// <returns>The button that clears the pick.</returns>
+    internal static Button AddBottomButtons(VBoxContainer column, string anyName, bool anySelected, Action pickAny, Action close)
+    {
         var buttons = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         buttons.AddThemeConstantOverride("separation", 24);
         column.AddChild(buttons);
 
-        var anyButton = TextButton(any.Name, selected == any);
-        anyButton.Pressed += () => Pick(any);
+        var anyButton = TextButton(anyName, anySelected);
+        anyButton.Pressed += pickAny;
         buttons.AddChild(anyButton);
 
         var cancelButton = TextButton("Cancel", false);
         cancelButton.Pressed += close;
         buttons.AddChild(cancelButton);
 
-        Describe(selected);
-        overlay.Ready += () => (focusFirst ?? anyButton).GrabFocus();
-
-        return overlay;
+        return anyButton;
     }
 
     /// <summary>A button showing the relic's image, or its name if it has none.</summary>
@@ -154,7 +170,7 @@ public static class RelicPickerPopup
         return button;
     }
 
-    private static Button TextButton(string text, bool selected)
+    internal static Button TextButton(string text, bool selected)
     {
         var button = new Button
         {
@@ -193,7 +209,7 @@ public static class RelicPickerPopup
         button.AddThemeStyleboxOverride("pressed", Box(fill.Darkened(0.2f), border, 2, 6));
     }
 
-    private static Label Text(string text, int size, Color color)
+    internal static Label Text(string text, int size, Color color)
     {
         var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center };
         label.AddThemeFontSizeOverride("font_size", size);
@@ -201,7 +217,7 @@ public static class RelicPickerPopup
         return label;
     }
 
-    private static StyleBoxFlat Box(Color fill, Color border, int borderWidth, int padding)
+    internal static StyleBoxFlat Box(Color fill, Color border, int borderWidth, int padding)
     {
         var box = new StyleBoxFlat { BgColor = fill, BorderColor = border };
         box.SetBorderWidthAll(borderWidth);

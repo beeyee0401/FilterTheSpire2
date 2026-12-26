@@ -21,6 +21,9 @@ public static class AncientConfigController
             CurrentSelection[act] = value;
             if (shouldUpdateAncientDropdowns || shouldUpdateMultiActOptionsDropdown)
                 SyncAllDropdowns(optionContainer, shouldUpdateMultiActOptionsDropdown);
+
+            // Some events can't appear with a certain Ancient.
+            EventConfigController.RefreshAllEventDropdownsForAct(act);
         }
     }
     
