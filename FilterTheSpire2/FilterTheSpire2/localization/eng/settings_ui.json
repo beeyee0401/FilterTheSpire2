@@ -449,12 +449,12 @@
   "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITION_NOTE": "The search assumes you meet this condition. If you don't, the Ancient won't offer this relic.",
   "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.ArchaicTooth": "Bash, Neutralize, Falling Star, Unleash, Dualcast or Foolish Shot in your deck",
   "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.TouchOfOrobas": "your starter relic",
-  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.PaelsClaw": "3 Defends that can be enchanted",
-  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.PaelsTooth": "5 cards that can be removed",
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.PaelsClaw": "at least 3 Defends that can be enchanted",
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.PaelsTooth": "at least 5 cards that can be removed",
   "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.PaelsLegion": "no event pet",
   "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.NutritiousSoup": "a starter Strike",
-  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.BeautifulBracelet": "4 cards that can be enchanted",
-  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.TriBoomerang": "3 Attacks that can be enchanted",
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.BeautifulBracelet": "at least 4 cards that can be enchanted",
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.TriBoomerang": "at least 3 Attacks that can be enchanted",
 
   "FILTERTHESPIRE2-CHOOSE_CHARACTER_NOTE": "set Character to choose the cards. The options depend on your character",
 
