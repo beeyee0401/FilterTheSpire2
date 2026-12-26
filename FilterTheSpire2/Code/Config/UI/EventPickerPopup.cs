@@ -18,11 +18,12 @@ public static class EventPickerPopup
 {
     private const int Columns = 2;
     private const int MaxRows = 12;
-    private const float CellWidth = 290f;
+    private const float CellWidth = 340f; // fits the longest name, "Waterfall of Obvious Secrets"
     private const float CellHeight = 44f;
     private const float CellGap = 8f;
     private const float ScrollBarRoom = 20f;
-    private const float DetailsWidth = 440f;
+    private const float DetailsWidth = 480f;
+    private const float ImageHeight = 225f; // the game's event pictures are a bit over twice as wide as high
 
     private static readonly Color Orange = new(1f, 0.65f, 0.2f);
 
@@ -66,22 +67,21 @@ public static class EventPickerPopup
         details.AddThemeConstantOverride("separation", 14);
         body.AddChild(details);
 
+        var name = Text("", 28, Gold);
+        details.AddChild(name);
+
         var image = new TextureRect
         {
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(DetailsWidth, ImageHeight),
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         details.AddChild(image);
 
-        var name = Text("", 28, Gold);
-        details.AddChild(name);
-
-        // Always two lines high, so the picture above it doesn't change size.
         var condition = Text("", 22, Orange);
         condition.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        condition.CustomMinimumSize = new Vector2(DetailsWidth, 64f);
+        condition.CustomMinimumSize = new Vector2(DetailsWidth, 0f);
         details.AddChild(condition);
 
         if (events.Any(e => e.Condition != null))
