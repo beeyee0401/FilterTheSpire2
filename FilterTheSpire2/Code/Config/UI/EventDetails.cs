@@ -25,19 +25,19 @@ public static class EventDetails
     /// </summary>
     public static Control? CreatePicture(object? option, Vector2 size)
     {
-        // Options are named after the game's event classes.
-        var model = option is EventOptions and not EventOptions.Any
-            ? ModelDb.AllEvents.FirstOrDefault(e => e.GetType().Name == option.ToString())
-            : null;
-
-        return model switch
+        return FindEvent(option) is not { } model ? null : model switch
         {
-            null => null,
             FakeMerchant => CreateFakeMerchant(size),
             Trial => CreateImage("trial_started", size),
             _ => CreateImage(model.Id.Entry.ToLowerInvariant(), size)
         };
     }
+
+    /// <summary>The game's event for the option, or null for "Any". Options are named after the game's event classes.</summary>
+    internal static EventModel? FindEvent(object? option) =>
+        option is EventOptions and not EventOptions.Any
+            ? ModelDb.AllEvents.FirstOrDefault(e => e.GetType().Name == option.ToString())
+            : null;
 
     private static TextureRect? CreateImage(string name, Vector2 size)
     {

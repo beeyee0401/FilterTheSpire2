@@ -256,6 +256,7 @@ public static class RelicPicker
             item.Text,
             size => EventDetails.CreatePicture(item.Value, size),
             EventDetails.GetCondition(item.Value),
+            () => EventChoices.GetText(item.Value),
             () => SelectItem(item));
     }
 

@@ -7,12 +7,18 @@ namespace FilterTheSpire2.Code.Config.UI;
 /// <param name="Name">The event's name.</param>
 /// <param name="Picture">Makes the event's picture for a box of the given size, which only happens when it's shown.</param>
 /// <param name="Condition">What the player needs for the event to appear, or null if nothing.</param>
+/// <param name="Choices">Gets what the player can choose in the event, one line each as BBCode.</param>
 /// <param name="Select">Picks the event.</param>
-public sealed record EventPickerChoice(string Name, Func<Vector2, Control?> Picture, string? Condition, Action Select);
+public sealed record EventPickerChoice(
+    string Name,
+    Func<Vector2, Control?> Picture,
+    string? Condition,
+    Func<string> Choices,
+    Action Select);
 
 /// <summary>
 /// The event list, drawn over the whole screen like <see cref="RelicPickerPopup"/>: names on the left, and the
-/// picture and condition of the event being pointed at on the right. Only uses plain Godot controls too.
+/// picture, condition and choices of the event being pointed at on the right. Only uses plain Godot controls too.
 /// </summary>
 public static class EventPickerPopup
 {
@@ -23,6 +29,7 @@ public static class EventPickerPopup
     private const float CellGap = 8f;
     private const float ScrollBarRoom = 20f;
     private const float DetailsWidth = 480f;
+    private const float DetailsHeight = 620f; // fixed, so the popup keeps its size when pointing at another event
     private const float ImageHeight = 225f; // the game's event pictures are a bit over twice as wide as high
 
     private static readonly Color Orange = new(1f, 0.65f, 0.2f);
@@ -63,7 +70,7 @@ public static class EventPickerPopup
         grid.AddThemeConstantOverride("v_separation", (int)CellGap);
         scroll.AddChild(grid);
 
-        var details = new VBoxContainer { CustomMinimumSize = new Vector2(DetailsWidth, 0f) };
+        var details = new VBoxContainer { CustomMinimumSize = new Vector2(DetailsWidth, DetailsHeight) };
         details.AddThemeConstantOverride("separation", 14);
         body.AddChild(details);
 
@@ -83,6 +90,17 @@ public static class EventPickerPopup
         condition.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         condition.CustomMinimumSize = new Vector2(DetailsWidth, 0f);
         details.AddChild(condition);
+
+        var choices = new RichTextLabel
+        {
+            BbcodeEnabled = true,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill, // whatever height is left
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        choices.AddThemeFontSizeOverride("normal_font_size", 20);
+        choices.AddThemeColorOverride("default_color", Cream);
+        choices.AddThemeConstantOverride("paragraph_separation", 8);
+        details.AddChild(choices);
 
         if (events.Any(e => e.Condition != null))
         {
@@ -115,6 +133,8 @@ public static class EventPickerPopup
             }
 
             condition.Text = choice.Condition == null ? "" : $"Needs: {choice.Condition}";
+            condition.Visible = choice.Condition != null; // so it leaves no gap
+            choices.Text = choice.Choices();
         }
 
         void Pick(EventPickerChoice choice)

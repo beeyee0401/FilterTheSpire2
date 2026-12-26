@@ -792,5 +792,9 @@
   "FILTERTHESPIRE2-EVENT_CONDITIONS.ZenWeaver": "at least 125 gold",
   "FILTERTHESPIRE2-EVENT_CONDITIONS.GraveOfTheForgotten": "a card with Exhaust",
   "FILTERTHESPIRE2-EVENT_CONDITIONS.RoundTeaParty": "at least 12 health",
-  "FILTERTHESPIRE2-EVENT_CONDITIONS.ThermaeNonupeipe": "more than 175 gold, and 75% health or less"
+  "FILTERTHESPIRE2-EVENT_CONDITIONS.ThermaeNonupeipe": "more than 175 gold, and 75% health or less",
+  "FILTERTHESPIRE2-EVENT_CHOICES.FakeMerchant": "[gold]Shop:[/gold] Sells [blue]6[/blue] fake [gold]Relics[/gold] for about [blue]50[/blue] [gold]Gold[/gold] each.\n[gold]Throw a Foul Potion:[/gold] Fight him for his rug and the [gold]Relics[/gold] you didn't buy.",
+  "FILTERTHESPIRE2-EVENT_CHOICES.RelicTrader": "[gold]Trade:[/gold] Swap one of your [gold]Relics[/gold] for a new one. He offers up to [blue]3[/blue] trades.",
+  "FILTERTHESPIRE2-EVENT_CHOICES.ColorfulPhilosophers": "[gold]Pick a color:[/gold] Get a Common, an Uncommon and a Rare card reward from another character. You're offered up to [blue]3[/blue] characters.",
+  "FILTERTHESPIRE2-EVENT_CHOICES.EndlessConveyor": "[gold]Grab a dish:[/gold] Pay [red]40[/red] [gold]Gold[/gold]. What you get depends on the dish."
 }
