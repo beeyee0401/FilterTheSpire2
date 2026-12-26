@@ -222,6 +222,7 @@ public class FilterManagerTests
     [DataRow(NeowOptions.LeadPaperweight)]
     [DataRow(NeowOptions.LostCoffer)]
     [DataRow(NeowOptions.Kaleidoscope)]
+    [DataRow(NeowOptions.HeftyTablet)]
     public void CreateFiltersFromSettings_WhenScrollBoxesOverlapsRewards_ForcesScrollBoxesSecond(
         NeowOptions otherOption)
     {
@@ -252,6 +253,49 @@ public class FilterManagerTests
             incorrectOrderSeed));
     }
     
+    // The relics and cards come from running the game's own reward code (sts2.dll build of 2026-12-11)
+    [TestMethod]
+    [DataRow("BRS7K8A9HHUT", RelicOptions.ReptileTrinket, RelicOptions.Pocketwatch)]
+    [DataRow("VD8LYHVS0T6J", RelicOptions.PenNib, RelicOptions.RegalPillow)]
+    [DataRow("0NC3VJV2WXTZ", RelicOptions.PrayerWheel, RelicOptions.Vajra)]
+    public void CreateFiltersFromSettings_WhenHeftyTabletComesBeforeACapsule_FindsTheRelicsTheGameGives(
+        string seed, RelicOptions relic1, RelicOptions relic2)
+    {
+        FilterTheSpire2Config.Character = CharacterOptions.Ironclad;
+        FilterTheSpire2Config.NeowOptions = NeowOptions.NeowsBones;
+        FilterTheSpire2Config.NeowsBonesRelicOption1 = NeowOptions.HeftyTablet;
+        FilterTheSpire2Config.NeowsBonesRelicOption2 = NeowOptions.LargeCapsule;
+        FilterTheSpire2Config.CapsuleRelicOption1 = relic1;
+        FilterTheSpire2Config.CapsuleRelicOption2 = relic2;
+
+        AssertAllFiltersMatch(seed);
+    }
+
+    [TestMethod]
+    [DataRow("XCETM8ACDQHC", CardOptions.SeekerStrike)]
+    [DataRow("XCETM8ACDQHC", CardOptions.Purity)]
+    [DataRow("TU8MZPWC30MM", CardOptions.Salvo)]
+    [DataRow("XLJWCGD55U16", CardOptions.Fisticuffs)]
+    public void CreateFiltersFromSettings_WhenHeftyTabletComesBeforeLeadPaperweight_FindsTheCardsTheGameOffers(
+        string seed, CardOptions card)
+    {
+        FilterTheSpire2Config.Character = CharacterOptions.Ironclad;
+        FilterTheSpire2Config.NeowOptions = NeowOptions.NeowsBones;
+        FilterTheSpire2Config.NeowsBonesRelicOption1 = NeowOptions.HeftyTablet;
+        FilterTheSpire2Config.NeowsBonesRelicOption2 = NeowOptions.LeadPaperweight;
+        FilterTheSpire2Config.LeadPaperweightOption = card;
+
+        AssertAllFiltersMatch(seed);
+    }
+
+    private static void AssertAllFiltersMatch(string seed)
+    {
+        foreach (var filter in FilterManager.CreateFiltersFromSettings())
+        {
+            Assert.IsTrue(filter.IsSeedValid(FilterTestHelpers.Request(), seed), filter.GetType().Name);
+        }
+    }
+
     [TestMethod]
     [DataRow(NeowOptions.NewLeaf)]
     [DataRow(NeowOptions.LeafyPoultice)]
