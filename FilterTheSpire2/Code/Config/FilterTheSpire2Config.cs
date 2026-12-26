@@ -321,10 +321,15 @@ public class FilterTheSpire2Config : SimpleModConfig
 
     public static bool IsCharacterDependentNeowOutcomeActive(NeowOptions option)
     {
-        return Character != CharacterOptions.Any && 
-               (NeowOptions == option ||
-                (NeowOptions == NeowOptions.NeowsBones && 
-                 (NeowsBonesRelicOption1 == option || NeowsBonesRelicOption2 == option)));
+        return Character != CharacterOptions.Any && IsNeowOutcomeActive(option);
+    }
+
+    /// <summary>Whether this relic is picked, as Neow's option or as one of the relics from Neow's Bones.</summary>
+    public static bool IsNeowOutcomeActive(NeowOptions option)
+    {
+        return NeowOptions == option ||
+               (NeowOptions == NeowOptions.NeowsBones &&
+                (NeowsBonesRelicOption1 == option || NeowsBonesRelicOption2 == option));
     }
     
     private static bool ShouldShowSeaGlassCharacters()

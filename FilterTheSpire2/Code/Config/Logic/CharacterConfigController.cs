@@ -8,6 +8,7 @@ using FilterTheSpire2.Code.Relics;
 using Godot;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.Localization;
 
 namespace FilterTheSpire2.Code.Config.Logic;
 
@@ -26,6 +27,7 @@ public static class CharacterConfigController
     private static readonly Dictionary<RelicRarity, ColorRect> RelicDividers = new();
     private static readonly Dictionary<string, List<NConfigDropdownItem.ItemData>> CardMasterItems = new();
     private static readonly Dictionary<string, bool> CardRowVisibility = new();
+    private static MegaRichTextLabel? _characterNote;
     
     private static readonly (string PropName, NeowOptions option)[] CardSlots =
     [
@@ -59,6 +61,7 @@ public static class CharacterConfigController
         CardRows.Clear();
         CardRowVisibility.Clear();
         CardDividers.Clear();
+        _characterNote = null;
         
         _currentCharacterSelection = FilterTheSpire2Config.Character;
         RebuildCharacterDropdown(optionContainer);
@@ -261,7 +264,51 @@ public static class CharacterConfigController
                 RebuildCardDropdownForCharacter(propName, dropdown, shouldCheckToReset: true);
             }
         }
+
+        UpdateCharacterNote(container);
         SimpleModConfig.SetupFocusNeighbors(optionContainer);
+    }
+
+    /// <summary>The picked Neow relics whose card rows are hidden because no character is picked.</summary>
+    public static List<NeowOptions> GetRelicsNeedingCharacter()
+    {
+        return FilterTheSpire2Config.Character != CharacterOptions.Any
+            ? []
+            : CardSlots
+                .Select(slot => slot.option)
+                .Distinct()
+                .Where(FilterTheSpire2Config.IsNeowOutcomeActive)
+                .ToList();
+    }
+
+    /// <summary>
+    /// Which cards those relics can give depends on the character, so without one there is nothing to choose from.
+    /// This says so where the rows would be.
+    /// </summary>
+    private static void UpdateCharacterNote(Control container)
+    {
+        var relics = GetRelicsNeedingCharacter();
+
+        if (_characterNote == null)
+        {
+            if (relics.Count == 0)
+            {
+                return;
+            }
+
+            _characterNote = ModConfig.CreateRawLabelControl("", 24);
+            _characterNote.Name = "CharacterNote";
+            _characterNote.CustomMinimumSize = new Vector2(0f, 64f);
+            container.AddChild(_characterNote);
+        }
+
+        _characterNote.Visible = relics.Count > 0;
+
+        var prefix = ModConfigRegistry.Get<FilterTheSpire2Config>()?.ModPrefix;
+        var names = relics.Select(relic =>
+            LocString.GetIfExists("settings_ui", $"{prefix}NEOW_OPTIONS.{relic}")?.GetRawText() ?? relic.ToString());
+        var note = LocString.GetIfExists("settings_ui", $"{prefix}CHOOSE_CHARACTER_NOTE")?.GetRawText();
+        _characterNote.Text = $"[gold]{string.Join(", ", names)}:[/gold] {note}";
     }
     
     public static void RefreshCardRows(Control optionContainer)

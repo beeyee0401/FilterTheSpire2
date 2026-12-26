@@ -112,7 +112,7 @@ public static class RelicPickerPopup
         foreach (var relic in relics)
         {
             var cell = IconButton(relic, new Vector2(CellSize, CellSize), relic == selected);
-            cell.Pressed += () => Pick(relic);
+            cell.Pressed += () => Pick(relic == selected ? any : relic); // picking it again clears it
             cell.MouseEntered += () => Describe(relic);
             cell.FocusEntered += () => Describe(relic);
             cell.MouseExited += () => Describe(selected);

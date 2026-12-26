@@ -446,6 +446,8 @@
   "FILTERTHESPIRE2-DARV_OPTIONS.PhilosophersStone": "Philosopher's Stone",
   "FILTERTHESPIRE2-DARV_OPTIONS.VelvetChoker": "Velvet Choker",
 
+  "FILTERTHESPIRE2-CHOOSE_CHARACTER_NOTE": "set Character to choose the cards. The options depend on your character",
+
   "FILTERTHESPIRE2-COMMON_RELIC.title": "Common relics",
   "FILTERTHESPIRE2-COMMON_RELIC.picker": "1st common relic",
   "FILTERTHESPIRE2-COMMON_RELIC.hover.desc": "Pick the first, second or third relic of this rarity you'll find, from any source: elites, events or treasure chests. Assumes you take each one. Later relics and extra picks make the search slower. Character relics aren't listed because treasure chests never offer them",
