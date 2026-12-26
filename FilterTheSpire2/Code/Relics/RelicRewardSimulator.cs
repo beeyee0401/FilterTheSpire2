@@ -28,11 +28,24 @@ public static class RelicRewardSimulator
     {
         return new Dictionary<RelicRarity, List<RelicOptions>>
         {
-            [RelicRarity.Common] = BuildShuffledPool(seed, RelicRarity.Common, PoolCounter(RelicRarity.Common)),
-            [RelicRarity.Uncommon] = BuildShuffledPool(seed, RelicRarity.Uncommon, PoolCounter(RelicRarity.Uncommon)),
-            [RelicRarity.Rare] = BuildShuffledPool(seed, RelicRarity.Rare, PoolCounter(RelicRarity.Rare)),
+            [RelicRarity.Common] = BuildFrontPullPool(seed, RelicRarity.Common),
+            [RelicRarity.Uncommon] = BuildFrontPullPool(seed, RelicRarity.Uncommon),
+            [RelicRarity.Rare] = BuildFrontPullPool(seed, RelicRarity.Rare),
         };
     }
+
+    public static List<RelicOptions> BuildFrontPullPool(ulong seed, RelicRarity rarity) =>
+        BuildShuffledPool(seed, RelicRules.GetRelicPool(rarity), PoolCounter(rarity));
+
+    /// <summary>The pool treasure chests pull from the front of.</summary>
+    public static List<RelicOptions> BuildChestPool(ulong seed, RelicRarity rarity) =>
+        BuildShuffledPool(seed, RelicRules.GetSharedRelicPool(rarity), rarity switch
+        {
+            RelicRarity.Common => RngHelper.RngCounters.SharedCommonRelicPoolCounter,
+            RelicRarity.Uncommon => RngHelper.RngCounters.SharedUncommonRelicPoolCounter,
+            RelicRarity.Rare => RngHelper.RngCounters.SharedRareRelicPoolCounter,
+            _ => throw new ArgumentOutOfRangeException(nameof(rarity)),
+        });
 
     public static RelicOptions PullNextRolledRelic(
         Rng rewardsRng,
@@ -64,12 +77,12 @@ public static class RelicRewardSimulator
 
     private static List<RelicOptions> BuildShuffledPool(
         ulong seed,
-        RelicRarity rarity,
+        IEnumerable<RelicOptions> relics,
         int counter)
     {
         var upfrontRng = RngHelper.GetRunRngType(seed, RunRngType.UpFront);
         upfrontRng.FastForwardCounter(counter);
-        var pool = RelicRules.GetRelicPool(rarity).ToList();
+        var pool = relics.ToList();
         pool.UnstableShuffle(upfrontRng);
         return pool;
     }

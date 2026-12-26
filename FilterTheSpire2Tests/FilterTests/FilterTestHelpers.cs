@@ -72,6 +72,16 @@ internal static class FilterTestHelpers
         FilterTheSpire2Config.SecondShopRelic = RelicOptions.Any;
         FilterTheSpire2Config.ThirdShopRelic = RelicOptions.Any;
 
+        FilterTheSpire2Config.EliteRelic1 = RelicOptions.Any;
+        FilterTheSpire2Config.EliteRelic2 = RelicOptions.Any;
+        FilterTheSpire2Config.EliteRelic3 = RelicOptions.Any;
+        FilterTheSpire2Config.FightsBeforeElite1 = 3;
+        FilterTheSpire2Config.ChestBeforeElite1 = false;
+        FilterTheSpire2Config.FightsBeforeElite2 = 1;
+        FilterTheSpire2Config.ChestBeforeElite2 = false;
+        FilterTheSpire2Config.FightsBeforeElite3 = 1;
+        FilterTheSpire2Config.ChestBeforeElite3 = false;
+
         FilterTheSpire2Config.Act1Location = ActLocations.Any;
         FilterTheSpire2Config.Act2Location = ActLocations.Any;
         FilterTheSpire2Config.Act3Location = ActLocations.Any;
