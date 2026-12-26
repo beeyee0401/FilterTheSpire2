@@ -102,10 +102,10 @@ public static class RelicPicker
             var infoTip = HoverTipField?.GetValue(row);
             refreshes.Add(() => HoverTipField?.SetValue(row, GetPickedRelicsTip(config, row, dropdown, slots) ?? infoTip));
         }
-        else if (IsEventSetting(slots[0]))
+        else
         {
             var infoTip = HoverTipField?.GetValue(row);
-            refreshes.Add(() => HoverTipField?.SetValue(row, GetPickedEventTip(config, dropdown, slots[0]) ?? infoTip));
+            refreshes.Add(() => HoverTipField?.SetValue(row, GetPickedConditionTip(config, dropdown, slots[0]) ?? infoTip));
         }
 
         // Deferred, so it runs after any controller reacting to the same change has reset or re-filtered this setting.
@@ -191,18 +191,20 @@ public static class RelicPicker
         return new HoverTip(title, text);
     }
 
-    /// <summary>The setting's tooltip with the picked event's condition added, or null if it has none.</summary>
-    private static HoverTip? GetPickedEventTip(FilterTheSpire2Config config, NConfigDropdown dropdown, PropertyInfo setting)
+    /// <summary>The setting's tooltip with the condition of the picked event or relic added, or null if it has none.</summary>
+    private static HoverTip? GetPickedConditionTip(FilterTheSpire2Config config, NConfigDropdown dropdown, PropertyInfo setting)
     {
         var value = setting.GetValue(null);
-        var condition = EventDetails.GetCondition(value);
+        var condition = IsEventSetting(setting) ? EventDetails.GetCondition(value) : AncientRelicDetails.GetCondition(value);
         if (condition == null)
         {
             return null;
         }
 
         var key = config.ModPrefix + StringHelper.Slugify(setting.Name);
-        var info = LocString.GetIfExists("settings_ui", key + ".hover.desc")?.GetRawText();
+        var info = IsEventSetting(setting)
+            ? LocString.GetIfExists("settings_ui", key + ".hover.desc")?.GetRawText()
+            : AncientRelicDetails.ConditionNote;
         return new HoverTip(
             new LocString("settings_ui", key + ".title"),
             $"{info}\n\n[gold]{GetName(dropdown, value)}[/gold]\n[orange]Needs: {condition}[/orange]");
@@ -248,9 +250,21 @@ public static class RelicPicker
         RelicPickerChoice ToRelicChoice(NConfigDropdownItem.ItemData item) => new(
             NeedsChestWarning(slots, item.Value) ? $"{item.Text} (elites and events only)" : item.Text,
             RelicImages.GetIcon(item.Value),
-            () => RelicImages.GetDescription(item.Value) +
-                  (NeedsChestWarning(slots, item.Value) ? $"\n[color=#{StsColors.orange.ToHtml(false)}]{ChestWarning(config)}[/color]" : ""),
+            () => GetWarning(item.Value) is { } warning
+                ? $"{RelicImages.GetDescription(item.Value)}\n[color=#{StsColors.orange.ToHtml(false)}]{warning}[/color]"
+                : RelicImages.GetDescription(item.Value),
             () => SelectItem(item));
+
+        string? GetWarning(object? value)
+        {
+            if (NeedsChestWarning(slots, value))
+            {
+                return ChestWarning(config);
+            }
+
+            var condition = AncientRelicDetails.GetCondition(value);
+            return condition == null ? null : $"Needs: {condition}\n{AncientRelicDetails.ConditionNote}";
+        }
 
         EventPickerChoice ToEventChoice(NConfigDropdownItem.ItemData item) => new(
             item.Text,

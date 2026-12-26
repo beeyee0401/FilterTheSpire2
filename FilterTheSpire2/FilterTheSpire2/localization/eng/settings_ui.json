@@ -446,6 +446,16 @@
   "FILTERTHESPIRE2-DARV_OPTIONS.PhilosophersStone": "Philosopher's Stone",
   "FILTERTHESPIRE2-DARV_OPTIONS.VelvetChoker": "Velvet Choker",
 
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITION_NOTE": "The search assumes you meet this condition. If you don't, the Ancient won't offer this relic.",
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.ArchaicTooth": "Bash, Neutralize, Falling Star, Unleash, Dualcast or Foolish Shot in your deck",
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.TouchOfOrobas": "your starter relic",
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.PaelsClaw": "3 Defends that can be enchanted",
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.PaelsTooth": "5 cards that can be removed",
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.PaelsLegion": "no event pet",
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.NutritiousSoup": "a starter Strike",
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.BeautifulBracelet": "4 cards that can be enchanted",
+  "FILTERTHESPIRE2-ANCIENT_RELIC_CONDITIONS.TriBoomerang": "3 Attacks that can be enchanted",
+
   "FILTERTHESPIRE2-CHOOSE_CHARACTER_NOTE": "set Character to choose the cards. The options depend on your character",
 
   "FILTERTHESPIRE2-CHARACTER_RELIC_NOTE": "Character relics only come from elites and events. If you open a treasure chest first, it can give you a different relic of this rarity before this one.",
