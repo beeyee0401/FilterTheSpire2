@@ -1,0 +1,133 @@
+using Godot;
+using static FilterTheSpire2.Code.Config.UI.RelicPickerPopup;
+
+namespace FilterTheSpire2.Code.Config.UI;
+
+/// <summary>One event (or "Any") the picker offers.</summary>
+/// <param name="Name">The event's name.</param>
+/// <param name="Image">Loads the event's picture, which only happens when it's shown.</param>
+/// <param name="Condition">What the player needs for the event to appear, or null if nothing.</param>
+/// <param name="Select">Picks the event.</param>
+public sealed record EventPickerChoice(string Name, Func<Texture2D?> Image, string? Condition, Action Select);
+
+/// <summary>
+/// The event list, drawn over the whole screen like <see cref="RelicPickerPopup"/>: names on the left, and the
+/// picture and condition of the event being pointed at on the right. Only uses plain Godot controls too.
+/// </summary>
+public static class EventPickerPopup
+{
+    private const int Columns = 2;
+    private const int MaxRows = 12;
+    private const float CellWidth = 290f;
+    private const float CellHeight = 44f;
+    private const float CellGap = 8f;
+    private const float ScrollBarRoom = 20f;
+    private const float DetailsWidth = 440f;
+
+    private static readonly Color Orange = new(1f, 0.65f, 0.2f);
+
+    /// <param name="title">What is being picked, e.g. "Act 1 first event".</param>
+    /// <param name="any">The choice that clears the pick.</param>
+    /// <param name="events">The events to show, in order.</param>
+    /// <param name="selected">The current pick: one of the events, or <paramref name="any"/>.</param>
+    /// <param name="font">Font for all text, or null for Godot's default.</param>
+    /// <param name="close">Called when the player picks something or backs out. Has to free the returned node.</param>
+    public static CanvasLayer Create(
+        string title,
+        EventPickerChoice any,
+        IReadOnlyList<EventPickerChoice> events,
+        EventPickerChoice selected,
+        Font? font,
+        Action close)
+    {
+        var (overlay, column) = CreateFrame(title, font, close);
+
+        var body = new HBoxContainer();
+        body.AddThemeConstantOverride("separation", 20);
+        column.AddChild(body);
+
+        var rows = Mathf.Min(Mathf.CeilToInt(events.Count / (float)Columns), MaxRows);
+        var scroll = new ScrollContainer
+        {
+            CustomMinimumSize = new Vector2(
+                Columns * (CellWidth + CellGap) - CellGap + ScrollBarRoom,
+                rows * (CellHeight + CellGap) - CellGap),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            FollowFocus = true
+        };
+        body.AddChild(scroll);
+
+        var grid = new GridContainer { Columns = Columns };
+        grid.AddThemeConstantOverride("h_separation", (int)CellGap);
+        grid.AddThemeConstantOverride("v_separation", (int)CellGap);
+        scroll.AddChild(grid);
+
+        var details = new VBoxContainer { CustomMinimumSize = new Vector2(DetailsWidth, 0f) };
+        details.AddThemeConstantOverride("separation", 14);
+        body.AddChild(details);
+
+        var image = new TextureRect
+        {
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        details.AddChild(image);
+
+        var name = Text("", 28, Gold);
+        details.AddChild(name);
+
+        // Always two lines high, so the picture above it doesn't change size.
+        var condition = Text("", 22, Orange);
+        condition.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        condition.CustomMinimumSize = new Vector2(DetailsWidth, 64f);
+        details.AddChild(condition);
+
+        if (events.Any(e => e.Condition != null))
+        {
+            column.AddChild(Text(
+                "* Has a condition. The search assumes you meet it. If you don't, you'll get a different event.",
+                20,
+                Orange));
+        }
+
+        void Describe(EventPickerChoice choice)
+        {
+            name.Text = choice.Name;
+            image.Texture = choice.Image();
+            condition.Text = choice.Condition == null ? "" : $"Needs: {choice.Condition}";
+        }
+
+        void Pick(EventPickerChoice choice)
+        {
+            close();
+            choice.Select();
+        }
+
+        Button? focusFirst = null;
+        foreach (var choice in events)
+        {
+            var cell = TextButton(choice.Condition == null ? choice.Name : $"{choice.Name} *", choice == selected);
+            cell.CustomMinimumSize = new Vector2(CellWidth, CellHeight);
+            cell.AddThemeFontSizeOverride("font_size", 20);
+            cell.Pressed += () => Pick(choice == selected ? any : choice); // picking it again clears it
+            cell.MouseEntered += () => Describe(choice);
+            cell.FocusEntered += () => Describe(choice);
+            cell.MouseExited += () => Describe(selected);
+            grid.AddChild(cell);
+
+            if (choice == selected)
+            {
+                focusFirst = cell;
+            }
+        }
+
+        var anyButton = AddBottomButtons(column, any.Name, selected == any, () => Pick(any), close);
+
+        Describe(selected);
+        overlay.Ready += () => (focusFirst ?? anyButton).GrabFocus();
+
+        return overlay;
+    }
+}

@@ -3,6 +3,7 @@ using BaseLib.Config;
 using BaseLib.Config.UI;
 using FilterTheSpire2.Code.Ancients.Config;
 using FilterTheSpire2.Code.Config.Logic;
+using FilterTheSpire2.Code.Events;
 using FilterTheSpire2.Code.Relics;
 using Godot;
 using MegaCrit.Sts2.Core.Assets;
@@ -19,9 +20,9 @@ namespace FilterTheSpire2.Code.Config.UI;
 
 /// <summary>
 /// Replaces a relic setting's dropdown with buttons that show the picked relic's image and open
-/// <see cref="RelicPickerPopup"/>.
+/// <see cref="RelicPickerPopup"/>. Event settings get the same button, which opens <see cref="EventPickerPopup"/>.
 ///
-/// The dropdown stays in the row, hidden, and still decides which relics are offered and what picking one does.
+/// The dropdown stays in the row, hidden, and still decides which options are offered and what picking one does.
 /// That way the config controllers, which filter and wrap dropdown items, work the same for both.
 /// </summary>
 public static class RelicPicker
@@ -47,7 +48,11 @@ public static class RelicPicker
 
     private static CanvasLayer? _openPopup;
 
+    public static bool HasPicker(PropertyInfo property) => IsRelicSetting(property) || IsEventSetting(property);
+
     public static bool IsRelicSetting(PropertyInfo property) => RelicOptionTypes.Contains(property.PropertyType);
+
+    private static bool IsEventSetting(PropertyInfo property) => property.PropertyType == typeof(EventOptions);
 
     /// <param name="config">The mod's config.</param>
     /// <param name="row">The setting's generated row.</param>
@@ -96,6 +101,11 @@ public static class RelicPicker
         {
             var infoTip = HoverTipField?.GetValue(row);
             refreshes.Add(() => HoverTipField?.SetValue(row, GetPickedRelicsTip(config, row, dropdown, slots) ?? infoTip));
+        }
+        else if (IsEventSetting(slots[0]))
+        {
+            var infoTip = HoverTipField?.GetValue(row);
+            refreshes.Add(() => HoverTipField?.SetValue(row, GetPickedEventTip(config, dropdown, slots[0]) ?? infoTip));
         }
 
         // Deferred, so it runs after any controller reacting to the same change has reset or re-filtered this setting.
@@ -146,7 +156,7 @@ public static class RelicPicker
         var value = slot.GetValue(null);
         var picked = !IsAny(value);
         var name = GetName(dropdown, value);
-        var icon = RelicImages.GetIcon(value);
+        var icon = IsEventSetting(slot) ? null : RelicImages.GetIcon(value);
 
         // Rows with several slots have no room for names, so those are in the row's tooltip.
         var text = emptyText == null || (picked && icon == null) ? name : picked ? "" : emptyText;
@@ -181,6 +191,23 @@ public static class RelicPicker
         return new HoverTip(title, text);
     }
 
+    /// <summary>The setting's tooltip with the picked event's condition added, or null if it has none.</summary>
+    private static HoverTip? GetPickedEventTip(FilterTheSpire2Config config, NConfigDropdown dropdown, PropertyInfo setting)
+    {
+        var value = setting.GetValue(null);
+        var condition = EventDetails.GetCondition(value);
+        if (condition == null)
+        {
+            return null;
+        }
+
+        var key = config.ModPrefix + StringHelper.Slugify(setting.Name);
+        var info = LocString.GetIfExists("settings_ui", key + ".hover.desc")?.GetRawText();
+        return new HoverTip(
+            new LocString("settings_ui", key + ".title"),
+            $"{info}\n\n[gold]{GetName(dropdown, value)}[/gold]\n[orange]Needs: {condition}[/orange]");
+    }
+
     /// <summary>
     /// Whether this is a character relic in a row for relics that chests give too. The search can't promise the
     /// player finds it before a chest gives them another relic, so the settings have to say so.
@@ -204,6 +231,43 @@ public static class RelicPicker
         PropertyInfo slot,
         Button openedFrom)
     {
+        if (IsEventSetting(slot))
+        {
+            OpenPopup(config, dropdown, slots, slot, openedFrom, ToEventChoice, EventPickerPopup.Create);
+        }
+        else
+        {
+            OpenPopup(config, dropdown, slots, slot, openedFrom, ToRelicChoice, RelicPickerPopup.Create);
+        }
+
+        return;
+
+        void SelectItem(NConfigDropdownItem.ItemData item) =>
+            Select(config, dropdown, slot, isOwnSetting: slot == slots[0], item);
+
+        RelicPickerChoice ToRelicChoice(NConfigDropdownItem.ItemData item) => new(
+            NeedsChestWarning(slots, item.Value) ? $"{item.Text} (elites and events only)" : item.Text,
+            RelicImages.GetIcon(item.Value),
+            () => RelicImages.GetDescription(item.Value) +
+                  (NeedsChestWarning(slots, item.Value) ? $"\n[color=#{StsColors.orange.ToHtml(false)}]{ChestWarning(config)}[/color]" : ""),
+            () => SelectItem(item));
+
+        EventPickerChoice ToEventChoice(NConfigDropdownItem.ItemData item) => new(
+            item.Text,
+            () => EventDetails.GetImage(item.Value),
+            EventDetails.GetCondition(item.Value),
+            () => SelectItem(item));
+    }
+
+    private static void OpenPopup<TChoice>(
+        FilterTheSpire2Config config,
+        NConfigDropdown dropdown,
+        IReadOnlyList<PropertyInfo> slots,
+        PropertyInfo slot,
+        Button openedFrom,
+        Func<NConfigDropdownItem.ItemData, TChoice> toChoice,
+        Func<string, TChoice, IReadOnlyList<TChoice>, TChoice, Font?, Action, CanvasLayer> createPopup)
+    {
         if (_openPopup != null)
         {
             return;
@@ -223,9 +287,9 @@ public static class RelicPicker
         }
 
         var current = slot.GetValue(null);
-        var any = ToChoice(anyItem);
+        var any = toChoice(anyItem);
         var selected = any;
-        var relics = new List<RelicPickerChoice>();
+        var choices = new List<TChoice>();
 
         foreach (var item in items)
         {
@@ -234,15 +298,15 @@ public static class RelicPicker
                 continue;
             }
 
-            var choice = ToChoice(item);
-            relics.Add(choice);
+            var choice = toChoice(item);
+            choices.Add(choice);
             if (Equals(item.Value, current))
             {
                 selected = choice;
             }
         }
 
-        var popup = RelicPickerPopup.Create(GetTitle(config, slot), any, relics, selected, GameFont, Close);
+        var popup = createPopup(GetTitle(config, slot), any, choices, selected, GameFont, Close);
 
         foreach (var button in popup.FindChildren("*", nameof(Button), owned: false).OfType<Button>())
         {
@@ -263,13 +327,6 @@ public static class RelicPicker
                 openedFrom.GrabFocus();
             }
         }
-
-        RelicPickerChoice ToChoice(NConfigDropdownItem.ItemData item) => new(
-            NeedsChestWarning(slots, item.Value) ? $"{item.Text} (elites and events only)" : item.Text,
-            RelicImages.GetIcon(item.Value),
-            () => RelicImages.GetDescription(item.Value) +
-                  (NeedsChestWarning(slots, item.Value) ? $"\n[color=#{StsColors.orange.ToHtml(false)}]{ChestWarning(config)}[/color]" : ""),
-            () => Select(config, dropdown, slot, isOwnSetting: slot == slots[0], item));
     }
 
     private static void Select(
