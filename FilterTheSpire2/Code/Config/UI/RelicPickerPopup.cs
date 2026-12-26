@@ -191,7 +191,6 @@ public static class RelicPickerPopup
         button.AddThemeStyleboxOverride("normal", Box(fill, border, 2, 6));
         button.AddThemeStyleboxOverride("hover", Box(fill.Lightened(0.15f), border, 2, 6));
         button.AddThemeStyleboxOverride("pressed", Box(fill.Darkened(0.2f), border, 2, 6));
-        button.AddThemeStyleboxOverride("focus", Box(Colors.Transparent, Colors.White, 3, 6));
     }
 
     private static Label Text(string text, int size, Color color)

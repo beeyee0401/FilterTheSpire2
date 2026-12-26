@@ -28,7 +28,6 @@ public sealed class RelicSlotButton
     {
         _width = size.X;
         Button = new Button { CustomMinimumSize = size, FocusMode = Control.FocusModeEnum.All };
-        Button.AddThemeStyleboxOverride("focus", Box(Colors.Transparent, Colors.White, 3));
 
         var content = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         content.SetAnchorsPreset(Control.LayoutPreset.FullRect);

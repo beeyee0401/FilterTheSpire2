@@ -85,6 +85,7 @@ public static class RelicPicker
             var button = slotButton.Button;
             button.Pressed += () => Open(config, dropdown, slots, slot, button);
             PressOnControllerSelect(button);
+            ShowFocusOnlyForController(button);
             container.AddChild(button);
 
             refreshes.Add(() => ShowCurrent(slotButton, dropdown, slot, emptyText));
@@ -227,6 +228,7 @@ public static class RelicPicker
         foreach (var button in popup.FindChildren("*", nameof(Button), owned: false).OfType<Button>())
         {
             PressOnControllerSelect(button);
+            ShowFocusOnlyForController(button);
         }
 
         _openPopup = popup;
@@ -321,6 +323,20 @@ public static class RelicPicker
                 button.EmitSignal(BaseButton.SignalName.Pressed);
             }
         };
+    }
+
+    /// <summary>
+    /// A clicked button keeps the focus until something else takes it, which only matters when navigating by
+    /// controller or keyboard. So, like the game's dropdowns, it's only shown then.
+    /// </summary>
+    private static void ShowFocusOnlyForController(Button button)
+    {
+        button.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        button.FocusEntered += () => button.AddThemeStyleboxOverride(
+            "focus",
+            NControllerManager.Instance?.IsUsingDirectionalNavigation == true
+                ? new StyleBoxFlat { BgColor = new Color(1f, 1f, 1f, 0.2f) }
+                : new StyleBoxEmpty());
     }
 
     private static bool IsAny(object? value) => value?.ToString() == nameof(RelicOptions.Any);
