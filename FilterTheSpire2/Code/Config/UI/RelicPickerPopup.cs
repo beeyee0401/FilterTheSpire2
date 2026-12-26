@@ -90,7 +90,7 @@ public static class RelicPickerPopup
         var description = new RichTextLabel
         {
             BbcodeEnabled = true,
-            CustomMinimumSize = new Vector2(gridWidth, 92f),
+            CustomMinimumSize = new Vector2(gridWidth, 150f),
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         description.AddThemeFontSizeOverride("normal_font_size", 20);

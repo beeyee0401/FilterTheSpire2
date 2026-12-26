@@ -37,7 +37,7 @@ To unify your saves, you can use the [UnifiedSavePath](https://www.nexusmods.com
 
 - Relics are picked by their image: click a relic setting to open the grid, and hover over a relic to read what it does.
 - Common, uncommon, rare and shop relics have three buttons, for the 1st, 2nd and 3rd one you find.
-- A 2nd or 3rd common, uncommon or rare relic only matches seeds where you get it no matter which chests, elites or events the relics come from. For your character's own relics only elites and events count, because chests never hold them. A 2nd or 3rd relic is much rarer than a 1st relic, so those searches take longer, and picking several relics of the same rarity can take a very long time.
+- A 2nd or 3rd common, uncommon or rare relic only matches seeds where you get it no matter which chests, elites or events the relics come from. For your character's own relics only elites and events count, because chests never hold them. If you open a chest first, it can give you a different relic of that rarity before your character relic. A 2nd or 3rd relic is much rarer than a 1st relic, so those searches take longer, and picking several relics of the same rarity can take a very long time.
 - Shop relics count one per shop you visit.
 
 # GPU acceleration (experimental)

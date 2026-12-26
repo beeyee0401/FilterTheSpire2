@@ -172,8 +172,26 @@ public static class RelicPicker
         });
 
         var title = new LocString("settings_ui", config.ModPrefix + StringHelper.Slugify(row.Name) + ".title");
-        return new HoverTip(title, string.Join("\n", lines));
+        var text = string.Join("\n", lines);
+        if (slots.Any(slot => NeedsChestWarning(slots, slot.GetValue(null))))
+        {
+            text += $"\n\n[orange]{ChestWarning(config)}[/orange]";
+        }
+
+        return new HoverTip(title, text);
     }
+
+    /// <summary>
+    /// Whether this is a character relic in a row for relics that chests give too. The search can't promise the
+    /// player finds it before a chest gives them another relic, so the settings have to say so.
+    /// </summary>
+    private static bool NeedsChestWarning(IReadOnlyList<PropertyInfo> slots, object? value) =>
+        slots.Count > 1 &&
+        slots[0] != RelicSlots.GetSlots(RelicRarity.Shop)[0] &&
+        value is RelicOptions relic && RelicRules.IsCharacterRelic(relic);
+
+    private static string ChestWarning(FilterTheSpire2Config config) =>
+        LocString.GetIfExists("settings_ui", config.ModPrefix + "CHARACTER_RELIC_NOTE")?.GetRawText() ?? "";
 
     private static string GetName(NConfigDropdown dropdown, object? value) =>
         ConfigDropdownUtilities.GetItems(dropdown).FirstOrDefault(item => Equals(item.Value, value))?.Text ??
@@ -246,16 +264,11 @@ public static class RelicPicker
             }
         }
 
-        // Only the rows for relics found in both chests and elsewhere need to say which ones chests don't have.
-        bool IsNeverInChests(object? value) =>
-            slots.Count > 1 &&
-            !RelicSlots.GetSlots(RelicRarity.Shop).Contains(slot) &&
-            value is RelicOptions relic && RelicRules.IsCharacterRelic(relic);
-
         RelicPickerChoice ToChoice(NConfigDropdownItem.ItemData item) => new(
-            IsNeverInChests(item.Value) ? $"{item.Text} (elites and events only)" : item.Text,
+            NeedsChestWarning(slots, item.Value) ? $"{item.Text} (elites and events only)" : item.Text,
             RelicImages.GetIcon(item.Value),
-            () => RelicImages.GetDescription(item.Value),
+            () => RelicImages.GetDescription(item.Value) +
+                  (NeedsChestWarning(slots, item.Value) ? $"\n[color=#{StsColors.orange.ToHtml(false)}]{ChestWarning(config)}[/color]" : ""),
             () => Select(config, dropdown, slot, isOwnSetting: slot == slots[0], item));
     }
 
