@@ -5,9 +5,10 @@ namespace FilterTheSpire2.Code.Events;
 
 public static class EventRules
 {
-    // Order matches ModelDb.AllSharedEvents. WarHistorianRepy is shuffled with the rest, but its IsAllowed
-    // always returns false, so the game skips over it (see GetNthEvent). It only appears via the Lantern Key
-    // quest card override.
+    // Order matches ModelDb.AllSharedEvents. WarHistorianRepy is deliberately included here for
+    // completeness of the "shared" concept, but is always excluded from the actual shuffle pools
+    // below — its IsAllowed always returns false; it only appears via the Lantern Key quest card
+    // override (see GetValidEvents / FirstEventFilter), never through the normal shuffle.
     public static readonly ImmutableArray<EventOptions> SharedEvents =
     [
         EventOptions.BrainLeech,
@@ -60,36 +61,6 @@ public static class EventRules
     public static bool IsAllowedForActIndex(EventOptions option, int actIndex)
     {
         return !ActIndexRestrictions.TryGetValue(option, out var allowed) || allowed.Contains(actIndex);
-    }
-
-    /// <summary>
-    /// The act's Nth event, the way the game walks its shuffled list (RoomSet.EnsureNextEventIsValid): entry 0 is
-    /// used up by the act's Ancient, and events that can't appear in this act are skipped.
-    /// Requirements the player controls (gold, potions, HP...) are assumed to be met, and in acts 2 and 3 so is not
-    /// having already met a shared event in an earlier act.
-    /// </summary>
-    /// <param name="shuffledEvents">The act's <see cref="ActDefinition.RolledEvents"/>.</param>
-    /// <param name="actNum">The act (1-3).</param>
-    /// <param name="index">Which event, counting from 0.</param>
-    public static EventOptions? GetNthEvent(IReadOnlyList<EventOptions> shuffledEvents, int actNum, int index)
-    {
-        var remaining = index;
-
-        for (var i = 1; i < shuffledEvents.Count; i++)
-        {
-            var option = shuffledEvents[i];
-            if (option == EventOptions.WarHistorianRepy || !IsAllowedForActIndex(option, actNum - 1))
-            {
-                continue;
-            }
-
-            if (remaining-- == 0)
-            {
-                return option;
-            }
-        }
-
-        return null;
     }
 
     private static ImmutableArray<EventOptions> GetOwnEventsForLocation(ActLocations location) => location switch

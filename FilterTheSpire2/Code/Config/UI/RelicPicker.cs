@@ -8,8 +8,11 @@ using Godot;
 using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Screens.Settings;
+using MegaCrit.Sts2.addons.mega_text;
 
 namespace FilterTheSpire2.Code.Config.UI;
 
@@ -23,7 +26,7 @@ namespace FilterTheSpire2.Code.Config.UI;
 public static class RelicPicker
 {
     private const float RowControlWidth = 324f;
-    private const float RowControlHeight = 60f;
+    private const float RowControlHeight = 64f;
     private const int SlotGap = 6;
 
     private static readonly string[] Ordinals = ["1st", "2nd", "3rd"];
@@ -78,14 +81,19 @@ public static class RelicPicker
             var slot = slots[i];
             var emptyText = slots.Count > 1 ? Ordinals[i] : null;
 
-            var button = RelicPickerPopup.TextButton("", false);
-            button.CustomMinimumSize = new Vector2(width, RowControlHeight);
-            button.AddThemeFontOverride("font", GameFont);
+            var slotButton = new RelicSlotButton(new Vector2(width, RowControlHeight));
+            var button = slotButton.Button;
             button.Pressed += () => Open(config, dropdown, slots, slot, button);
             PressOnControllerSelect(button);
             container.AddChild(button);
 
-            refreshes.Add(() => ShowCurrent(button, dropdown, slot, emptyText));
+            refreshes.Add(() => ShowCurrent(slotButton, dropdown, slot, emptyText));
+        }
+
+        if (slots.Count > 1)
+        {
+            var infoTip = HoverTipField?.GetValue(row);
+            refreshes.Add(() => HoverTipField?.SetValue(row, GetPickedRelicsTip(config, row, dropdown, slots) ?? infoTip));
         }
 
         // Deferred, so it runs after any controller reacting to the same change has reset or re-filtered this setting.
@@ -119,20 +127,55 @@ public static class RelicPicker
     private static Font GameFont =>
         PreloadManager.Cache.GetAsset<FontVariation>("res://themes/kreon_bold_glyph_space_two.tres");
 
-    private static void ShowCurrent(Button button, NConfigDropdown dropdown, PropertyInfo slot, string? emptyText)
+    /// <summary>BaseLib only offers fixed localized texts for a row's tooltip.</summary>
+    private static FieldInfo? HoverTipField =>
+        typeof(NConfigOptionRow).GetCachedField("_hoverTip", BindingFlags.NonPublic | BindingFlags.Instance);
+
+    private static void ShowCurrent(RelicSlotButton button, NConfigDropdown dropdown, PropertyInfo slot, string? emptyText)
     {
+        // The dropdown finds its label when it becomes ready.
+        var labelField = typeof(NSettingsDropdown)
+            .GetCachedField("_currentOptionLabel", BindingFlags.NonPublic | BindingFlags.Instance);
+        if (labelField?.GetValue(dropdown) is not MegaLabel style)
+        {
+            return;
+        }
+
         var value = slot.GetValue(null);
         var picked = !IsAny(value);
-        var name = ConfigDropdownUtilities.GetItems(dropdown)
-            .FirstOrDefault(item => Equals(item.Value, value))?.Text ?? value?.ToString() ?? "";
+        var name = GetName(dropdown, value);
         var icon = RelicImages.GetIcon(value);
 
-        // Rows with several slots have no room for names, so those are in the tooltip.
+        // Rows with several slots have no room for names, so those are in the row's tooltip.
         var text = emptyText == null || (picked && icon == null) ? name : picked ? "" : emptyText;
-        RelicPickerPopup.SetContent(button, icon, text);
-        RelicPickerPopup.SetSelected(button, picked);
-        button.TooltipText = name;
+        button.Show(icon, text, picked, style, style.MaxFontSize);
     }
+
+    /// <summary>A tooltip listing the relic picked in each of the row's slots, or null if there are none.</summary>
+    private static HoverTip? GetPickedRelicsTip(
+        FilterTheSpire2Config config,
+        NConfigOptionRow row,
+        NConfigDropdown dropdown,
+        IReadOnlyList<PropertyInfo> slots)
+    {
+        if (slots.All(slot => IsAny(slot.GetValue(null))))
+        {
+            return null;
+        }
+
+        var lines = slots.Select(slot =>
+        {
+            var value = slot.GetValue(null);
+            return $"{GetTitle(config, slot)}: {(IsAny(value) ? "Not set" : $"[gold]{GetName(dropdown, value)}[/gold]")}";
+        });
+
+        var title = new LocString("settings_ui", config.ModPrefix + StringHelper.Slugify(row.Name) + ".title");
+        return new HoverTip(title, string.Join("\n", lines));
+    }
+
+    private static string GetName(NConfigDropdown dropdown, object? value) =>
+        ConfigDropdownUtilities.GetItems(dropdown).FirstOrDefault(item => Equals(item.Value, value))?.Text ??
+        value?.ToString() ?? "";
 
     private static void Open(
         FilterTheSpire2Config config,

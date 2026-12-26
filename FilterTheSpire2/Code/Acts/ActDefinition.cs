@@ -40,9 +40,6 @@ public class ActDefinition
     public BossOptions? RolledBoss { get; set; }
     public BossOptions? RolledSecondBoss { get; set; } // only ever set on the last act, at Double Boss+
     public EventOptions? RolledFirstEvent { get; set; }
-
-    /// <summary>The act's whole shuffled event list. See <see cref="EventRules.GetNthEvent"/> for reading it.</summary>
-    public IReadOnlyList<EventOptions> RolledEvents { get; set; } = [];
     
     public static readonly ActDefinition Overgrowth = new()
     {

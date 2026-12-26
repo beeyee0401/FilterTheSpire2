@@ -16,14 +16,8 @@ public static class EventConfigController
     private static readonly (string PropName, int Act)[] EventSlots =
     [
         (nameof(FilterTheSpire2Config.Act1FirstEvent), 1),
-        (nameof(FilterTheSpire2Config.Act1SecondEvent), 1),
-        (nameof(FilterTheSpire2Config.Act1ThirdEvent), 1),
         (nameof(FilterTheSpire2Config.Act2FirstEvent), 2),
-        (nameof(FilterTheSpire2Config.Act2SecondEvent), 2),
-        (nameof(FilterTheSpire2Config.Act2ThirdEvent), 2),
         (nameof(FilterTheSpire2Config.Act3FirstEvent), 3),
-        (nameof(FilterTheSpire2Config.Act3SecondEvent), 3),
-        (nameof(FilterTheSpire2Config.Act3ThirdEvent), 3),
     ];
 
     public static void SetupEventDropdownConfig(Control optionContainer)
@@ -40,9 +34,9 @@ public static class EventConfigController
             WrapLocationDropdownForEvents(optionContainer, act);
         }
 
-        foreach (var (propName, act) in EventSlots)
+        foreach (var (propName, _) in EventSlots)
         {
-            RegisterEventDropdown(optionContainer, propName, act);
+            RegisterEventDropdown(optionContainer, propName);
         }
 
         foreach (var (propName, act) in EventSlots)
@@ -77,28 +71,19 @@ public static class EventConfigController
 
     private static void RegisterEventDropdown(
         Control optionContainer,
-        string propName,
-        int act)
+        string propName)
     {
         var (dropdown, items) = ConfigDropdownUtilities.GetDropdownListItems(optionContainer, propName);
 
         EventDropdowns[propName] = dropdown;
-
-        // An event only comes up once, so picking one takes it out of the act's other dropdowns.
-        MasterItems[propName] = items
-            .Select(item => new NConfigDropdownItem.ItemData(item.Text, item.Value, () =>
-            {
-                item.OnSet();
-                RefreshAllEventDropdownsForAct(act, exceptPropName: propName);
-            }))
-            .ToList();
+        MasterItems[propName] = items.ToList();
     }
 
-    private static void RefreshAllEventDropdownsForAct(int act, string? exceptPropName = null)
+    private static void RefreshAllEventDropdownsForAct(int act)
     {
         foreach (var (propName, slotAct) in EventSlots)
         {
-            if (slotAct == act && propName != exceptPropName)
+            if (slotAct == act)
             {
                 RefreshEventDropdown(propName, slotAct);
             }
@@ -120,10 +105,6 @@ public static class EventConfigController
             ? []
             : EventRules.GetValidEvents(act, currentLocation).ToHashSet();
 
-        validEvents.ExceptWith(EventSlots
-            .Where(slot => slot.Act == act && slot.PropName != propName)
-            .Select(slot => GetEventValue(slot.PropName)));
-
         var filtered = source
             .Where(item =>
             {
@@ -143,7 +124,6 @@ public static class EventConfigController
         ConfigDropdownUtilities.RefreshDropdownItems(
             dropdown,
             filtered);
-        dropdown.SetFromProperty(); // the selected event's place in the list may have moved
     }
 
     private static ActLocations GetLocationForAct(int act) => act switch

@@ -146,7 +146,7 @@ public static class RelicPickerPopup
     }
 
     /// <summary>A button showing the relic's image, or its name if it has none.</summary>
-    public static Button IconButton(RelicPickerChoice choice, Vector2 size, bool selected)
+    private static Button IconButton(RelicPickerChoice choice, Vector2 size, bool selected)
     {
         var button = TextButton("", selected);
         button.CustomMinimumSize = size;
@@ -154,7 +154,7 @@ public static class RelicPickerPopup
         return button;
     }
 
-    public static Button TextButton(string text, bool selected)
+    private static Button TextButton(string text, bool selected)
     {
         var button = new Button
         {
@@ -176,14 +176,14 @@ public static class RelicPickerPopup
     }
 
     /// <summary>Shows the icon, the text, or the icon with the text beside it.</summary>
-    public static void SetContent(Button button, Texture2D? icon, string text)
+    private static void SetContent(Button button, Texture2D? icon, string text)
     {
         button.Icon = icon;
         button.Text = text;
         button.IconAlignment = text.Length == 0 ? HorizontalAlignment.Center : HorizontalAlignment.Left;
     }
 
-    public static void SetSelected(Button button, bool selected)
+    private static void SetSelected(Button button, bool selected)
     {
         var fill = selected ? new Color(0.36f, 0.30f, 0.12f) : new Color(0.16f, 0.23f, 0.28f);
         var border = selected ? Gold : Cream with { A = 0.2f };

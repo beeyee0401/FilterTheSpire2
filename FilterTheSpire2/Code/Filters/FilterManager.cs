@@ -26,7 +26,7 @@ public static class FilterManager
 
         HandleAncientFilters(filters);
         AddBossFilters(filters);
-        AddEventFilters(filters);
+        AddFirstEventFilters(filters);
         AddNeowRelicOutcomeFilters(filters);
         AddCapsuleRelicOutcomeFilter(filters);
         AddPhialHolsterPotionFilter(filters);
@@ -387,39 +387,21 @@ public static class FilterManager
         }
     }
 
-    private static void AddEventFilters(List<IFilter> filters)
+    private static void AddFirstEventFilters(List<IFilter> filters)
     {
-        AddEventFilters(
-            filters,
-            1,
-            FilterTheSpire2Config.Act1FirstEvent,
-            FilterTheSpire2Config.Act1SecondEvent,
-            FilterTheSpire2Config.Act1ThirdEvent);
-
-        AddEventFilters(
-            filters,
-            2,
-            FilterTheSpire2Config.Act2FirstEvent,
-            FilterTheSpire2Config.Act2SecondEvent,
-            FilterTheSpire2Config.Act2ThirdEvent);
-
-        AddEventFilters(
-            filters,
-            3,
-            FilterTheSpire2Config.Act3FirstEvent,
-            FilterTheSpire2Config.Act3SecondEvent,
-            FilterTheSpire2Config.Act3ThirdEvent);
-    }
-
-    /// <param name="events">The configured first, second, third... event of the act.</param>
-    private static void AddEventFilters(List<IFilter> filters, int actNum, params EventOptions[] events)
-    {
-        for (var index = 0; index < events.Length; index++)
+        if (FilterTheSpire2Config.Act1FirstEvent != EventOptions.Any)
         {
-            if (events[index] != EventOptions.Any)
-            {
-                filters.Add(new FirstEventFilter(events[index], actNum, index));
-            }
+            filters.Add(new FirstEventFilter(FilterTheSpire2Config.Act1FirstEvent, 1));
+        }
+
+        if (FilterTheSpire2Config.Act2FirstEvent != EventOptions.Any)
+        {
+            filters.Add(new FirstEventFilter(FilterTheSpire2Config.Act2FirstEvent, 2));
+        }
+
+        if (FilterTheSpire2Config.Act3FirstEvent != EventOptions.Any)
+        {
+            filters.Add(new FirstEventFilter(FilterTheSpire2Config.Act3FirstEvent, 3));
         }
     }
 

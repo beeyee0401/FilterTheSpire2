@@ -32,18 +32,7 @@ public class FilterTheSpire2Config : SimpleModConfig
 
     [ConfigVisibleIf(nameof(ShouldShowAct1LocationFilters))]
     [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
-    [ConfigHoverTip]
     public static EventOptions Act1FirstEvent { get; set; } = EventOptions.Any;
-
-    [ConfigVisibleIf(nameof(ShouldShowAct1LocationFilters))]
-    [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
-    [ConfigHoverTip]
-    public static EventOptions Act1SecondEvent { get; set; } = EventOptions.Any;
-
-    [ConfigVisibleIf(nameof(ShouldShowAct1LocationFilters))]
-    [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
-    [ConfigHoverTip]
-    public static EventOptions Act1ThirdEvent { get; set; } = EventOptions.Any;
     
     public static NeowOptions NeowOptions { get; set; } = NeowOptions.Any;
     
@@ -125,18 +114,7 @@ public class FilterTheSpire2Config : SimpleModConfig
 
     [ConfigVisibleIf(nameof(ShouldShowAct2LocationFilters))]
     [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
-    [ConfigHoverTip]
     public static EventOptions Act2FirstEvent { get; set; } = EventOptions.Any;
-
-    [ConfigVisibleIf(nameof(ShouldShowAct2LocationFilters))]
-    [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
-    [ConfigHoverTip]
-    public static EventOptions Act2SecondEvent { get; set; } = EventOptions.Any;
-
-    [ConfigVisibleIf(nameof(ShouldShowAct2LocationFilters))]
-    [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
-    [ConfigHoverTip]
-    public static EventOptions Act2ThirdEvent { get; set; } = EventOptions.Any;
     
     public static Ancient Act2Ancient { get; set; } = Ancient.Any;
     
@@ -172,18 +150,7 @@ public class FilterTheSpire2Config : SimpleModConfig
 
     [ConfigVisibleIf(nameof(ShouldShowAct3LocationFilters))]
     [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
-    [ConfigHoverTip]
     public static EventOptions Act3FirstEvent { get; set; } = EventOptions.Any;
-
-    [ConfigVisibleIf(nameof(ShouldShowAct3LocationFilters))]
-    [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
-    [ConfigHoverTip]
-    public static EventOptions Act3SecondEvent { get; set; } = EventOptions.Any;
-
-    [ConfigVisibleIf(nameof(ShouldShowAct3LocationFilters))]
-    [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
-    [ConfigHoverTip]
-    public static EventOptions Act3ThirdEvent { get; set; } = EventOptions.Any;
     
     public static Ancient Act3Ancient { get; set; } = Ancient.Any;
     

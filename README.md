@@ -33,12 +33,12 @@ To unify your saves, you can use the [UnifiedSavePath](https://www.nexusmods.com
 - In-game, change to profile A
 - start a run, just to make sure it saves across the next restart
 
-# Picking relics, and "second" and "third" filters
+# Picking relics
 
 - Relics are picked by their image: click a relic setting to open the grid, and hover over a relic to read what it does.
-- Common, uncommon, rare and shop relics have three buttons, for the 1st, 2nd and 3rd one you find. Each act also has a first, second and third event.
+- Common, uncommon, rare and shop relics have three buttons, for the 1st, 2nd and 3rd one you find.
 - A 2nd or 3rd common, uncommon or rare relic only matches seeds where you get it no matter which chests, elites or events the relics come from. That is much rarer than a 1st relic, so those searches take longer, and picking several relics of the same rarity can take a very long time.
-- Shop relics count one per shop you visit. Events count only event rooms, so a ? room that turns into a fight, shop or treasure doesn't use one up.
+- Shop relics count one per shop you visit.
 
 # GPU acceleration (experimental)
 
