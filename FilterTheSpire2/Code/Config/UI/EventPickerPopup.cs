@@ -7,7 +7,7 @@ namespace FilterTheSpire2.Code.Config.UI;
 /// <param name="Name">The event's name.</param>
 /// <param name="Picture">Makes the event's picture for a box of the given size, which only happens when it's shown.</param>
 /// <param name="Condition">What the player needs for the event to appear, or null if nothing.</param>
-/// <param name="Choices">Gets what the player can choose in the event, one line each as BBCode.</param>
+/// <param name="Choices">Gets what the player can choose in the event, one paragraph each as BBCode.</param>
 /// <param name="Select">Picks the event.</param>
 public sealed record EventPickerChoice(
     string Name,
@@ -29,7 +29,7 @@ public static class EventPickerPopup
     private const float CellGap = 8f;
     private const float ScrollBarRoom = 20f;
     private const float DetailsWidth = 480f;
-    private const float DetailsHeight = 620f; // fixed, so the popup keeps its size when pointing at another event
+    private const float DetailsHeight = 700f; // fixed, so the popup keeps its size when pointing at another event
     private const float ImageHeight = 225f; // the game's event pictures are a bit over twice as wide as high
 
     private static readonly Color Orange = new(1f, 0.65f, 0.2f);
@@ -97,9 +97,9 @@ public static class EventPickerPopup
             SizeFlagsVertical = Control.SizeFlags.ExpandFill, // whatever height is left
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        choices.AddThemeFontSizeOverride("normal_font_size", 20);
+        choices.AddThemeFontSizeOverride("normal_font_size", 18);
         choices.AddThemeColorOverride("default_color", Cream);
-        choices.AddThemeConstantOverride("paragraph_separation", 8);
+        choices.AddThemeConstantOverride("paragraph_separation", 14);
         details.AddChild(choices);
 
         if (events.Any(e => e.Condition != null))
