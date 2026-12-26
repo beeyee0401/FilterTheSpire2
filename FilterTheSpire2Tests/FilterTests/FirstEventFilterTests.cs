@@ -6,32 +6,41 @@ using MegaCrit.Sts2.Core.Entities.Ascension;
 namespace FilterTheSpire2Tests.FilterTests;
 
 /// <summary>
-/// UNCONFIRMED EXPECTED VALUES: every seed below was found by searching random seeds with a port of
-/// the mod's own act generation, so the expected events pin today's behaviour. They have not been
-/// checked in the game, and would not reveal a mistake in the event list, its order, or which entry
-/// counts as the first event.
+/// UNCONFIRMED EXPECTED VALUES, except where noted: the seeds were found by searching random seeds with
+/// a port of the mod's own act generation, so they pin today's behaviour and have not been checked in
+/// the game.
+///
+/// The filter matches the first event in the act's shuffled list. The game skips events whose
+/// conditions aren't met (health, gold, floor, ...) and the filter doesn't model that, so the act 1
+/// seeds here use events that are always allowed in a single-player run.
 /// </summary>
 [TestClass]
 public class FirstEventFilterTests
 {
-    // First "?" room of act 1 is an event. Overgrowth: Unrest Site, Hive: Spirit Grafter, Glory: Reflections.
-    private const string SeedOvergrowth = "RSL40TVGCY6Y";
+    // First "?" room of act 1 is an event. Overgrowth: Dense Vegetation, Hive: Spirit Grafter, Glory: Battleworn Dummy.
+    private const string SeedOvergrowth = "G5DG78DLJSSV";
 
     // First "?" room of act 1 is an event. Underdocks: Drowning Beacon, Hive: Colossal Flower, Glory: Grave of the Forgotten.
     private const string SeedUnderdocks = "JPK0J8Q0DC1Y";
 
+    // CONFIRMED IN THE GAME for acts 2 and 3 (v0.115.0). Hive: Spirit Grafter, Glory: Reflections.
+    // Act 1 lists Unrest Site first, but that needs 70% health or less, so the game skipped to Sunken Statue.
+    private const string SeedConfirmedLaterActs = "RSL40TVGCY6Y";
+
     // First "?" room of act 1 is not an event, but a fight, a treasure room or a shop.
-    private const string SeedFirstRoomIsMonster = "1T25ZD5V919R";
+    private const string SeedFirstRoomIsMonster = "382CNSP17T22";
     private const string SeedFirstRoomIsTreasure = "GD2S1TKHJ0L6";
-    private const string SeedFirstRoomIsShop = "QDN2HXTFUYXP";
+    private const string SeedFirstRoomIsShop = "BE9US7MFLB0Q";
 
     [TestMethod]
-    [DataRow(SeedOvergrowth, 1, EventOptions.UnrestSite)]
+    [DataRow(SeedOvergrowth, 1, EventOptions.DenseVegetation)]
     [DataRow(SeedOvergrowth, 2, EventOptions.SpiritGrafter)]
-    [DataRow(SeedOvergrowth, 3, EventOptions.Reflections)]
+    [DataRow(SeedOvergrowth, 3, EventOptions.BattlewornDummy)]
     [DataRow(SeedUnderdocks, 1, EventOptions.DrowningBeacon)]
     [DataRow(SeedUnderdocks, 2, EventOptions.ColossalFlower)]
     [DataRow(SeedUnderdocks, 3, EventOptions.GraveOfTheForgotten)]
+    [DataRow(SeedConfirmedLaterActs, 2, EventOptions.SpiritGrafter)]
+    [DataRow(SeedConfirmedLaterActs, 3, EventOptions.Reflections)]
     public void WhenEventMatchesRoll_ReturnsTrue(string seed, int actNum, EventOptions eventOption)
     {
         var filter = new FirstEventFilter(eventOption, actNum);
@@ -40,9 +49,9 @@ public class FirstEventFilterTests
     }
 
     [TestMethod]
-    [DataRow(SeedOvergrowth, 1, EventOptions.UnrestSite)]
+    [DataRow(SeedOvergrowth, 1, EventOptions.DenseVegetation)]
     [DataRow(SeedOvergrowth, 2, EventOptions.SpiritGrafter)]
-    [DataRow(SeedOvergrowth, 3, EventOptions.Reflections)]
+    [DataRow(SeedOvergrowth, 3, EventOptions.BattlewornDummy)]
     public void WhenEventIsAnyOtherEvent_ReturnsFalse(string seed, int actNum, EventOptions rolledEvent)
     {
         var request = FilterTestHelpers.Request();
@@ -61,14 +70,14 @@ public class FirstEventFilterTests
         var request = FilterTestHelpers.Request();
 
         Assert.IsFalse(new FirstEventFilter(EventOptions.SpiritGrafter, 1).IsSeedValid(request, SeedOvergrowth));
-        Assert.IsFalse(new FirstEventFilter(EventOptions.Reflections, 2).IsSeedValid(request, SeedOvergrowth));
-        Assert.IsFalse(new FirstEventFilter(EventOptions.UnrestSite, 3).IsSeedValid(request, SeedOvergrowth));
+        Assert.IsFalse(new FirstEventFilter(EventOptions.BattlewornDummy, 2).IsSeedValid(request, SeedOvergrowth));
+        Assert.IsFalse(new FirstEventFilter(EventOptions.DenseVegetation, 3).IsSeedValid(request, SeedOvergrowth));
     }
 
     [TestMethod]
-    [DataRow(SeedFirstRoomIsMonster, EventOptions.PunchOff)]
+    [DataRow(SeedFirstRoomIsMonster, EventOptions.JungleMazeAdventure)]
     [DataRow(SeedFirstRoomIsTreasure, EventOptions.DenseVegetation)]
-    [DataRow(SeedFirstRoomIsShop, EventOptions.LuminousChoir)]
+    [DataRow(SeedFirstRoomIsShop, EventOptions.JungleMazeAdventure)]
     public void Act1_WhenFirstUnknownRoomIsNotAnEvent_ReturnsFalseEvenIfEventMatches(
         string seed,
         EventOptions rolledEvent)
@@ -83,7 +92,7 @@ public class FirstEventFilterTests
 
     [TestMethod]
     [DataRow(2, EventOptions.Bugslayer)]
-    [DataRow(3, EventOptions.Reflections)]
+    [DataRow(3, EventOptions.Trial)]
     public void LaterActs_IgnoreWhetherTheFirstUnknownRoomIsAnEvent(int actNum, EventOptions eventOption)
     {
         var filter = new FirstEventFilter(eventOption, actNum);
@@ -95,7 +104,7 @@ public class FirstEventFilterTests
     public void Act3_AtDoubleBossAscension_StillMatchesTheSameEvent()
     {
         // The second boss is rolled after every act's events, so it must not change them.
-        var filter = new FirstEventFilter(EventOptions.Reflections, 3);
+        var filter = new FirstEventFilter(EventOptions.BattlewornDummy, 3);
 
         Assert.IsTrue(filter.IsSeedValid(FilterTestHelpers.Request(AscensionLevel.DoubleBoss), SeedOvergrowth));
     }
