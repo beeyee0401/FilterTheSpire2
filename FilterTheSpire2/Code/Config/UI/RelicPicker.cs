@@ -46,6 +46,9 @@ public static class RelicPicker
         typeof(VakuuOptions),
     ];
 
+    /// <summary>Ends the relic's description and leaves a small gap: an empty line in a small font.</summary>
+    private const string WarningGap = "\n[font_size=8]\n[/font_size]";
+
     private static CanvasLayer? _openPopup;
 
     public static bool HasPicker(PropertyInfo property) => IsRelicSetting(property) || IsEventSetting(property);
@@ -251,7 +254,7 @@ public static class RelicPicker
             NeedsChestWarning(slots, item.Value) ? $"{item.Text} (elites and events only)" : item.Text,
             RelicImages.GetIcon(item.Value),
             () => GetWarning(item.Value) is { } warning
-                ? $"{RelicImages.GetDescription(item.Value)}\n[color=#{StsColors.orange.ToHtml(false)}]{warning}[/color]"
+                ? $"{RelicImages.GetDescription(item.Value)}{WarningGap}[color=#{StsColors.orange.ToHtml(false)}]{warning}[/color]"
                 : RelicImages.GetDescription(item.Value),
             () => SelectItem(item));
 
