@@ -199,7 +199,7 @@ public static class RelicPickerPopup
         button.IconAlignment = text.Length == 0 ? HorizontalAlignment.Center : HorizontalAlignment.Left;
     }
 
-    private static void SetSelected(Button button, bool selected)
+    internal static void SetSelected(Button button, bool selected)
     {
         var fill = selected ? new Color(0.36f, 0.30f, 0.12f) : new Color(0.16f, 0.23f, 0.28f);
         var border = selected ? Gold : Cream with { A = 0.2f };
