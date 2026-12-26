@@ -3,6 +3,8 @@ using Godot;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 
 namespace FilterTheSpire2.Code.Config.UI;
 
@@ -16,20 +18,73 @@ public static class EventDetails
     public static string? GetCondition(object? option) =>
         LocString.GetIfExists("settings_ui", $"FILTERTHESPIRE2-EVENT_CONDITIONS.{option}")?.GetRawText();
 
-    /// <summary>The picture the event opens with, or null for "Any" and for events without one.</summary>
-    public static Texture2D? GetImage(object? option)
+    /// <summary>
+    /// The picture the event opens with, filling a box of the given size, or null for "Any" and for events without
+    /// one. Two events show something else: The Merchant??? is a scene with no picture, so it shows the fake merchant
+    /// himself, and The Trial opens on a nearly black picture, so it shows the courtroom you see after accepting.
+    /// </summary>
+    public static Control? CreatePicture(object? option, Vector2 size)
     {
         // Options are named after the game's event classes.
         var model = option is EventOptions and not EventOptions.Any
             ? ModelDb.AllEvents.FirstOrDefault(e => e.GetType().Name == option.ToString())
             : null;
-        if (model == null)
+
+        return model switch
+        {
+            null => null,
+            FakeMerchant => CreateFakeMerchant(size),
+            Trial => CreateImage("trial_started", size),
+            _ => CreateImage(model.Id.Entry.ToLowerInvariant(), size)
+        };
+    }
+
+    private static TextureRect? CreateImage(string name, Vector2 size)
+    {
+        // Loaded without the game's cache, which would keep every picture looked at in memory.
+        var path = ImageHelper.GetImagePath($"events/{name}.png");
+        return ResourceLoader.Exists(path)
+            ? new TextureRect
+            {
+                Texture = ResourceLoader.Load<Texture2D>(path),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                Size = size,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            }
+            : null;
+    }
+
+    /// <summary>The animated character from the fight with him, whose texture is cut-up body parts.</summary>
+    private static ColorRect? CreateFakeMerchant(Vector2 size)
+    {
+        const float height = 350f; // of the character in the scene, whose origin is at his feet
+        const float margin = 10f;
+
+        var path = SceneHelper.GetScenePath("creature_visuals/fake_merchant_monster");
+        if (!ResourceLoader.Exists(path))
         {
             return null;
         }
 
-        // Loaded without the game's cache, which would keep every picture looked at in memory.
-        var path = ImageHelper.GetImagePath($"events/{model.Id.Entry.ToLowerInvariant()}.png");
-        return ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
+        var merchant = ResourceLoader.Load<PackedScene>(path).Instantiate<NCreatureVisuals>();
+        merchant.Position = new Vector2(size.X / 2f, size.Y - margin);
+        merchant.Scale = Vector2.One * ((size.Y - 2f * margin) / height);
+        merchant.Ready += () =>
+        {
+            if (merchant.SpineBody is { } body)
+            {
+                merchant.RunWhenSpineReady(body, animation => animation.SetAnimation("combat_idle_loop"));
+            }
+        };
+
+        var backdrop = new ColorRect
+        {
+            Color = new Color(0.17f, 0.07f, 0.08f), // dim red, like his tent
+            Size = size,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        backdrop.AddChild(merchant);
+        return backdrop;
     }
 }

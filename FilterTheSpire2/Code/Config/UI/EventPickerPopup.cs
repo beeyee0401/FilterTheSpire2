@@ -5,10 +5,10 @@ namespace FilterTheSpire2.Code.Config.UI;
 
 /// <summary>One event (or "Any") the picker offers.</summary>
 /// <param name="Name">The event's name.</param>
-/// <param name="Image">Loads the event's picture, which only happens when it's shown.</param>
+/// <param name="Picture">Makes the event's picture for a box of the given size, which only happens when it's shown.</param>
 /// <param name="Condition">What the player needs for the event to appear, or null if nothing.</param>
 /// <param name="Select">Picks the event.</param>
-public sealed record EventPickerChoice(string Name, Func<Texture2D?> Image, string? Condition, Action Select);
+public sealed record EventPickerChoice(string Name, Func<Vector2, Control?> Picture, string? Condition, Action Select);
 
 /// <summary>
 /// The event list, drawn over the whole screen like <see cref="RelicPickerPopup"/>: names on the left, and the
@@ -70,14 +70,14 @@ public static class EventPickerPopup
         var name = Text("", 28, Gold);
         details.AddChild(name);
 
-        var image = new TextureRect
+        var pictureSize = new Vector2(DetailsWidth, ImageHeight);
+        var pictureBox = new Control
         {
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            CustomMinimumSize = new Vector2(DetailsWidth, ImageHeight),
+            CustomMinimumSize = pictureSize,
+            ClipContents = true,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        details.AddChild(image);
+        details.AddChild(pictureBox);
 
         var condition = Text("", 22, Orange);
         condition.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -92,10 +92,28 @@ public static class EventPickerPopup
                 Orange));
         }
 
+        EventPickerChoice? described = null;
+
         void Describe(EventPickerChoice choice)
         {
+            if (choice == described)
+            {
+                return;
+            }
+
+            described = choice;
             name.Text = choice.Name;
-            image.Texture = choice.Image();
+            foreach (var old in pictureBox.GetChildren())
+            {
+                pictureBox.RemoveChild(old);
+                old.QueueFree();
+            }
+
+            if (choice.Picture(pictureSize) is { } picture)
+            {
+                pictureBox.AddChild(picture);
+            }
+
             condition.Text = choice.Condition == null ? "" : $"Needs: {choice.Condition}";
         }
 
