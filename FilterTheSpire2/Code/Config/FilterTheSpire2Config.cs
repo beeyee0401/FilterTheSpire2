@@ -31,6 +31,7 @@ public class FilterTheSpire2Config : SimpleModConfig
     public static BossOptions Act1Boss { get; set; } = BossOptions.Any;
 
     [ConfigVisibleIf(nameof(ShouldShowAct1LocationFilters))]
+    [ConfigHoverTip]
     [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
     public static EventOptions Act1FirstEvent { get; set; } = EventOptions.Any;
     
@@ -113,6 +114,7 @@ public class FilterTheSpire2Config : SimpleModConfig
     public static BossOptions Act2Boss { get; set; } = BossOptions.Any;
 
     [ConfigVisibleIf(nameof(ShouldShowAct2LocationFilters))]
+    [ConfigHoverTip]
     [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
     public static EventOptions Act2FirstEvent { get; set; } = EventOptions.Any;
     
@@ -149,6 +151,7 @@ public class FilterTheSpire2Config : SimpleModConfig
     public static BossOptions Act3SecondBoss { get; set; } = BossOptions.Any;
 
     [ConfigVisibleIf(nameof(ShouldShowAct3LocationFilters))]
+    [ConfigHoverTip]
     [ConfigDropdownOverrideLocalization("EVENT_OPTIONS")]
     public static EventOptions Act3FirstEvent { get; set; } = EventOptions.Any;
     
@@ -273,7 +276,7 @@ public class FilterTheSpire2Config : SimpleModConfig
         var row = GenerateOptionFromProperty(property);
         var dropdown = ConfigDropdownUtilities.GetDropdownFromRow(row);
         masterItems = dropdown != null ? ConfigDropdownUtilities.GetItems(dropdown) : [];
-        if (RelicPicker.IsRelicSetting(property))
+        if (RelicPicker.HasPicker(property))
         {
             RelicPicker.Attach(this, row, [property]);
         }
@@ -324,7 +327,7 @@ public class FilterTheSpire2Config : SimpleModConfig
             optionContainer.MoveChild(resetContainer, -1);
         }
 
-        AttachRelicPickers(optionContainer);
+        AttachPickers(optionContainer);
         SetupFocusNeighbors(optionContainer);
 
         AncientConfigController.SetupAncientDropdownConfig(optionContainer);
@@ -345,12 +348,12 @@ public class FilterTheSpire2Config : SimpleModConfig
     }
     
     /// <summary>
-    /// Shows relic images instead of a dropdown on every generated relic row. Rows built later get theirs in
+    /// Shows a picker instead of a dropdown on every generated relic and event row. Rows built later get theirs in
     /// <see cref="CreateHiddenOptionRow"/>.
     /// </summary>
-    private void AttachRelicPickers(Control optionContainer)
+    private void AttachPickers(Control optionContainer)
     {
-        foreach (var property in ConfigProperties.Where(RelicPicker.IsRelicSetting))
+        foreach (var property in ConfigProperties.Where(RelicPicker.HasPicker))
         {
             var row = optionContainer.GetNodeOrNull<NConfigOptionRow>("%" + property.Name);
             if (row != null)

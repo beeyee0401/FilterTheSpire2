@@ -57,9 +57,9 @@ public static class ActGenerator
             act.SharedAncients.AddRange(sharedAncientsForAct);
         }
 
-        foreach (var act in actList)
+        for (var actIndex = 0; actIndex < actList.Count; actIndex++)
         {
-            Roll(act, upfrontRng);
+            Roll(actList[actIndex], actIndex, upfrontRng);
         }
         
         if (ascensionLevel < AscensionLevel.DoubleBoss)
@@ -90,11 +90,10 @@ public static class ActGenerator
         ];
     }
     
-    private static void Roll(ActDefinition act, Rng rng)
+    private static void Roll(ActDefinition act, int actIndex, Rng rng)
     {
         var events = act.ActEvents.AddRange(EventRules.SharedEvents).ToList();
         events.UnstableShuffle(rng);
-        var firstEvent = events[1]; // event 0 is the Ancient! What a weird caveat!
 
         var normalEncounters = new List<SimpleEncounterDef>();
 
@@ -123,7 +122,12 @@ public static class ActGenerator
 
         act.RolledAncient = ancient;
         act.RolledBoss = boss;
-        act.RolledFirstEvent = firstEvent;
+
+        // Event 0 is the Ancient! What a weird caveat! After it, the game skips events that aren't allowed
+        // (RoomSet.EnsureNextEventIsValid).
+        act.RolledFirstEvent = events
+            .Skip(1)
+            .First(e => EventRules.CanAppearInAct(e, actIndex, ancient));
     }
 
     private static void GenerateEncounterPool(
