@@ -2,6 +2,7 @@ using System.Reflection;
 using BaseLib.Config;
 using BaseLib.Config.UI;
 using FilterTheSpire2.Code.Acts;
+using FilterTheSpire2.Code.Ancients.Config;
 using FilterTheSpire2.Code.Events;
 using Godot;
 using MegaCrit.Sts2.addons.mega_text;
@@ -79,7 +80,8 @@ public static class EventConfigController
         MasterItems[propName] = items.ToList();
     }
 
-    private static void RefreshAllEventDropdownsForAct(int act)
+    /// <summary>Offers the events that fit the act's current location and Ancient, and clears the pick if it no longer does.</summary>
+    public static void RefreshAllEventDropdownsForAct(int act)
     {
         foreach (var (propName, slotAct) in EventSlots)
         {
@@ -103,7 +105,7 @@ public static class EventConfigController
         var currentLocation = GetLocationForAct(act);
         var validEvents = currentLocation == ActLocations.Any
             ? []
-            : EventRules.GetValidEvents(act, currentLocation).ToHashSet();
+            : EventRules.GetValidEvents(act, currentLocation, GetAncientForAct(act)).ToHashSet();
 
         var filtered = source
             .Where(item =>
@@ -132,6 +134,13 @@ public static class EventConfigController
         2 => FilterTheSpire2Config.Act2Location,
         3 => FilterTheSpire2Config.Act3Location,
         _ => ActLocations.Any
+    };
+
+    private static Ancient GetAncientForAct(int act) => act switch
+    {
+        2 => FilterTheSpire2Config.Act2Ancient,
+        3 => FilterTheSpire2Config.Act3Ancient,
+        _ => Ancient.Any
     };
 
     private static EventOptions GetEventValue(string propName)

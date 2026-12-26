@@ -1,4 +1,5 @@
 using FilterTheSpire2.Code.Acts;
+using FilterTheSpire2.Code.Ancients.Config;
 using FilterTheSpire2.Code.Events;
 using FilterTheSpire2.Code.Filters;
 using FilterTheSpire2.Code.Helpers;
@@ -51,5 +52,34 @@ public class FirstEventSkipTests
                     $"{firstEvent} in act {actNum}, seed {seed}");
             }
         }
+    }
+
+    [TestMethod]
+    [DataRow(EventOptions.ShrineOfTheWarlord, Ancient.Tanx)]
+    [DataRow(EventOptions.ThermaeNonupeipe, Ancient.Nonupeipe)]
+    public void FilteringOnAnEvent_RulesOutTheAncientItCannotAppearWith(EventOptions firstEvent, Ancient excluded)
+    {
+        var filter = new FirstEventFilter(firstEvent, 3);
+        var request = FilterTestHelpers.Request();
+
+        var ancients = Enumerable.Range(0, 5000)
+            .Select(candidate => RngHelper.GetRandomSeed((ulong)candidate))
+            .Where(seed => filter.IsSeedValid(request, seed))
+            .Select(seed => ActGenerator.GetRolledActs(seed, AscensionLevel.None)[2].RolledAncient)
+            .Distinct()
+            .ToList();
+
+        Assert.IsGreaterThan(1, ancients.Count, "other Ancients still match");
+        Assert.DoesNotContain(excluded, ancients);
+    }
+
+    [TestMethod]
+    [DataRow(EventOptions.ShrineOfTheWarlord, Ancient.Tanx)]
+    [DataRow(EventOptions.ThermaeNonupeipe, Ancient.Nonupeipe)]
+    public void SettingsOfferTheEvent_UnlessItsAncientIsSelected(EventOptions option, Ancient excluded)
+    {
+        Assert.IsTrue(EventRules.GetValidEvents(3, ActLocations.Glory).Contains(option));
+        Assert.IsTrue(EventRules.GetValidEvents(3, ActLocations.Glory, Ancient.Vakuu).Contains(option));
+        Assert.IsFalse(EventRules.GetValidEvents(3, ActLocations.Glory, excluded).Contains(option));
     }
 }
