@@ -192,6 +192,12 @@ public static class RelicRules
         }
     };
 
+    private static readonly HashSet<RelicOptions> AllCharacterRelics =
+        CharacterSpecificRelics.Values.SelectMany(byRarity => byRarity.Values).SelectMany(relics => relics).ToHashSet();
+
+    /// <summary>Whether only one character can find this relic. Treasure chests never hold these.</summary>
+    public static bool IsCharacterRelic(RelicOptions relic) => AllCharacterRelics.Contains(relic);
+
     private static List<RelicOptions> CreateRelicPool(RelicRarity rarity, bool includeCharacterRelics)
     {
         var relicPool = GetBaseRelicPool(rarity).ToList();

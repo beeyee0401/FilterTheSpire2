@@ -4,13 +4,16 @@ using System.Runtime.InteropServices;
 namespace FilterTheSpire2.Gpu;
 
 /// <summary>
-/// The first-relic filters (common, uncommon, rare, shop): the wanted relic must land at one end
-/// of a shuffled relic list. Each list is shuffled on the run's up-front stream after skipping a
+/// The relic filters (first, second, third... common, uncommon, rare or shop relic): the wanted relic
+/// must land a fixed number of places from one end of a shuffled relic list. Each list is shuffled on the run's up-front stream after skipping a
 /// fixed number of draws, so this is the same "skip, shuffle, check one position" as the
 /// ancients' <see cref="GpuAncientKind.ShuffleTake"/>.
 ///
-/// Up to two lists per stage, because common, uncommon and rare need the relic first in BOTH
-/// the treasure chests' list and the player's list; shop needs it last in the player's list only.
+/// Up to two lists per stage, because common, uncommon and rare need the relic in that place in BOTH
+/// the treasure chests' list and the player's list; shop needs it in the player's list only.
+///
+/// After the first relic, the CPU filter also needs the same relics ahead of it in both lists. The stage
+/// doesn't check that, so it lets some extra seeds through for the CPU to reject.
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct GpuRelicStage
@@ -57,11 +60,12 @@ public static class GpuRelicStages
     }
 
     /// <summary>
-    /// Host-side: a stage needing <paramref name="wanted"/> at one end of each list. A list is
-    /// (draws skipped first, its relics in pool order, whether the relic must be LAST rather than first).
+    /// Host-side: a stage needing <paramref name="wanted"/> near one end of each list. A list is
+    /// (draws skipped first, its relics in pool order, whether to count from the END rather than the front).
+    /// <paramref name="index"/> is how many places from that end it must be: 0 for the very first or last.
     /// </summary>
     public static GpuRelicStage Build(
-        int wanted, IReadOnlyList<(int Burn, IReadOnlyList<int> Pool, bool Last)> lists)
+        int wanted, IReadOnlyList<(int Burn, IReadOnlyList<int> Pool, bool Last)> lists, int index = 0)
     {
         if (lists.Count is < 1 or > 2) throw new ArgumentException("one or two lists", nameof(lists));
 
@@ -72,7 +76,7 @@ public static class GpuRelicStages
             var start = pool.ToList().IndexOf(wanted);
             if (start < 0) return new GpuRelicStage { Kind = (int)GpuRelicKind.Never };
 
-            var target = last ? pool.Count - 1 : 0;
+            var target = last ? pool.Count - 1 - index : index;
             if (i == 0) (stage.Burn0, stage.Length0, stage.Start0, stage.Target0) = (burn, pool.Count, start, target);
             else (stage.Burn1, stage.Length1, stage.Start1, stage.Target1) = (burn, pool.Count, start, target);
         }
