@@ -5,24 +5,32 @@ namespace FilterTheSpire2.Code.Config.UI;
 
 /// <summary>One event (or "Any") the picker offers.</summary>
 /// <param name="Name">The event's name.</param>
-/// <param name="Image">Loads the event's picture, which only happens when it's shown.</param>
+/// <param name="Picture">Makes the event's picture for a box of the given size, which only happens when it's shown.</param>
 /// <param name="Condition">What the player needs for the event to appear, or null if nothing.</param>
+/// <param name="Choices">Gets what the player can choose in the event, one paragraph each as BBCode.</param>
 /// <param name="Select">Picks the event.</param>
-public sealed record EventPickerChoice(string Name, Func<Texture2D?> Image, string? Condition, Action Select);
+public sealed record EventPickerChoice(
+    string Name,
+    Func<Vector2, Control?> Picture,
+    string? Condition,
+    Func<string> Choices,
+    Action Select);
 
 /// <summary>
 /// The event list, drawn over the whole screen like <see cref="RelicPickerPopup"/>: names on the left, and the
-/// picture and condition of the event being pointed at on the right. Only uses plain Godot controls too.
+/// picture, condition and choices of the event being pointed at on the right. Only uses plain Godot controls too.
 /// </summary>
 public static class EventPickerPopup
 {
     private const int Columns = 2;
     private const int MaxRows = 12;
-    private const float CellWidth = 290f;
+    private const float CellWidth = 340f; // fits the longest name, "Waterfall of Obvious Secrets"
     private const float CellHeight = 44f;
     private const float CellGap = 8f;
     private const float ScrollBarRoom = 20f;
-    private const float DetailsWidth = 440f;
+    private const float DetailsWidth = 480f;
+    private const float DetailsHeight = 700f; // fixed, so the popup keeps its size when pointing at another event
+    private const float ImageHeight = 225f; // the game's event pictures are a bit over twice as wide as high
 
     private static readonly Color Orange = new(1f, 0.65f, 0.2f);
 
@@ -62,27 +70,37 @@ public static class EventPickerPopup
         grid.AddThemeConstantOverride("v_separation", (int)CellGap);
         scroll.AddChild(grid);
 
-        var details = new VBoxContainer { CustomMinimumSize = new Vector2(DetailsWidth, 0f) };
+        var details = new VBoxContainer { CustomMinimumSize = new Vector2(DetailsWidth, DetailsHeight) };
         details.AddThemeConstantOverride("separation", 14);
         body.AddChild(details);
-
-        var image = new TextureRect
-        {
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        details.AddChild(image);
 
         var name = Text("", 28, Gold);
         details.AddChild(name);
 
-        // Always two lines high, so the picture above it doesn't change size.
+        var pictureSize = new Vector2(DetailsWidth, ImageHeight);
+        var pictureBox = new Control
+        {
+            CustomMinimumSize = pictureSize,
+            ClipContents = true,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        details.AddChild(pictureBox);
+
         var condition = Text("", 22, Orange);
         condition.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        condition.CustomMinimumSize = new Vector2(DetailsWidth, 64f);
+        condition.CustomMinimumSize = new Vector2(DetailsWidth, 0f);
         details.AddChild(condition);
+
+        var choices = new RichTextLabel
+        {
+            BbcodeEnabled = true,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill, // whatever height is left
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        choices.AddThemeFontSizeOverride("normal_font_size", 18);
+        choices.AddThemeColorOverride("default_color", Cream);
+        choices.AddThemeConstantOverride("paragraph_separation", 14);
+        details.AddChild(choices);
 
         if (events.Any(e => e.Condition != null))
         {
@@ -92,11 +110,31 @@ public static class EventPickerPopup
                 Orange));
         }
 
+        EventPickerChoice? described = null;
+
         void Describe(EventPickerChoice choice)
         {
+            if (choice == described)
+            {
+                return;
+            }
+
+            described = choice;
             name.Text = choice.Name;
-            image.Texture = choice.Image();
+            foreach (var old in pictureBox.GetChildren())
+            {
+                pictureBox.RemoveChild(old);
+                old.QueueFree();
+            }
+
+            if (choice.Picture(pictureSize) is { } picture)
+            {
+                pictureBox.AddChild(picture);
+            }
+
             condition.Text = choice.Condition == null ? "" : $"Needs: {choice.Condition}";
+            condition.Visible = choice.Condition != null; // so it leaves no gap
+            choices.Text = choice.Choices();
         }
 
         void Pick(EventPickerChoice choice)

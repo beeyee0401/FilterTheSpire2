@@ -268,8 +268,9 @@ public static class RelicPicker
 
         EventPickerChoice ToEventChoice(NConfigDropdownItem.ItemData item) => new(
             item.Text,
-            () => EventDetails.GetImage(item.Value),
+            size => EventDetails.CreatePicture(item.Value, size),
             EventDetails.GetCondition(item.Value),
+            () => EventChoices.GetText(item.Value),
             () => SelectItem(item));
     }
 

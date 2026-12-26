@@ -50,17 +50,20 @@ public static class RelicImages
     public static Texture2D? GetIcon(object? option) => Find(option)?.Icon;
 
     /// <summary>The relic's description, as BBCode that a plain RichTextLabel can show.</summary>
-    public static string GetDescription(object? option)
+    public static string GetDescription(object? option) => ToPlainBbCode(Find(option)?.HoverTip.Description ?? "");
+
+    /// <summary>Turns one of the game's texts into BBCode that a plain RichTextLabel can show.</summary>
+    internal static string ToPlainBbCode(string text)
     {
-        var description = AnimationTags.Replace(Find(option)?.HoverTip.Description ?? "", "");
+        text = AnimationTags.Replace(text, "");
 
         foreach (var (tag, color) in ColorTags)
         {
-            description = description
+            text = text
                 .Replace($"[{tag}]", $"[color=#{color.ToHtml(false)}]")
                 .Replace($"[/{tag}]", "[/color]");
         }
 
-        return description;
+        return text;
     }
 }

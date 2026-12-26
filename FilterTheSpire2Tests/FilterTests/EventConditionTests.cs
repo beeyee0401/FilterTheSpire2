@@ -21,7 +21,6 @@ public class EventConditionTests
         EventOptions.PotionCourier, // act
         EventOptions.RoomFullOfCheese, // act
         EventOptions.Symbiote, // act
-        EventOptions.ShrineOfTheWarlord, // the act's Ancient
         EventOptions.WarHistorianRepy, // never offered
         EventOptions.DenseVegetation, // multiplayer only
         EventOptions.JungleMazeAdventure, // multiplayer only
