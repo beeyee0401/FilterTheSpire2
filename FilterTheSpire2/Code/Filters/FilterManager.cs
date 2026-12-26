@@ -496,7 +496,6 @@ public static class FilterManager
                 NeowOptions.LeadPaperweight or
                 NeowOptions.LostCoffer or
                 NeowOptions.ArcaneScroll or
-                NeowOptions.HeftyTablet or
                 NeowOptions.ScrollBoxes => RngStreams.Rewards,
 
             NeowOptions.Kaleidoscope => RngStreams.Rewards | RngStreams.NonCombatGeneration,
@@ -524,8 +523,6 @@ public static class FilterManager
             NeowOptions.LostCoffer => new PriorRngConsumption(11, 0),
             NeowOptions.Kaleidoscope => new PriorRngConsumption(18, 0, NonCombatGenerationRngSteps: RngHelper.RngCounters.KaleidoscopeNonCombatGenerationCounter),
             NeowOptions.ArcaneScroll => new PriorRngConsumption(1, 0),
-            // 3 rare cards, with no rarity or upgrade rolls
-            NeowOptions.HeftyTablet => new PriorRngConsumption(3, 0),
             NeowOptions.LeafyPoultice => new PriorRngConsumption(0, 2),
             NeowOptions.NewLeaf => new PriorRngConsumption(0, 1),
             NeowOptions.PhialHolster => new PriorRngConsumption(0, 0, NonCombatGenerationRngSteps: 4),
