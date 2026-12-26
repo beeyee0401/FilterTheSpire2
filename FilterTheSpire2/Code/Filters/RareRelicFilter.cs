@@ -4,7 +4,11 @@ using MegaCrit.Sts2.Core.Entities.Relics;
 
 namespace FilterTheSpire2.Code.Filters;
 
-public class RareRelicFilter(RelicOptions relicOption, int index = 0) : BaseRelicFilter(relicOption, index)
+public class RareRelicFilter(
+    RelicOptions relicOption,
+    int index = 0,
+    IReadOnlyCollection<RelicOptions>? earlierCharacterRelics = null)
+    : BaseRelicFilter(relicOption, index, earlierCharacterRelics)
 {
     public override RelicRarity RelicRarity => RelicRarity.Rare;
     public override int RelicCounter => RngHelper.RngCounters.RareRelicPoolCounter;

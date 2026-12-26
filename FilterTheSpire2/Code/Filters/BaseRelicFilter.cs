@@ -17,15 +17,32 @@ namespace FilterTheSpire2.Code.Filters;
 /// A relic taken from one bag is removed from the other (RelicFactory, RelicCmd.Obtain). So the Nth relic is the
 /// same whichever sources the earlier ones came from when both bags have it in the Nth place, behind the same
 /// N-1 relics in any order: once those are taken, it is at the front of both.
+///
+/// Character relics are never in chests, so they're only checked against the player's bag. Chests can't push one
+/// back; they can only bring it forward, by giving away a relic that was ahead of it.
 /// </summary>
 /// <param name="relicOption">The relic to look for.</param>
 /// <param name="index">Which relic of this rarity it has to be, counting from 0 (0 is the first one found).</param>
-public abstract class BaseRelicFilter(RelicOptions relicOption, int index = 0) : IFilter
+/// <param name="earlierCharacterRelics">
+/// The character relics wanted in earlier places of this rarity. Chests don't have them, so a relic behind them is
+/// that much closer to the front of the shared bag.
+/// </param>
+public abstract class BaseRelicFilter(
+    RelicOptions relicOption,
+    int index = 0,
+    IReadOnlyCollection<RelicOptions>? earlierCharacterRelics = null) : IFilter
 {
     public RelicOptions RelicOption => relicOption;
 
     /// <summary>Which relic of this rarity it has to be, counting from 0.</summary>
     public int Index => index;
+
+    /// <summary>Which relic it has to be in the shared bag, counting from 0, or null if chests don't matter for it.</summary>
+    public int? SharedIndex => SharedRelicCounter == null || RelicRules.IsCharacterRelic(relicOption)
+        ? null
+        : index - _earlierCharacterRelics.Count;
+
+    private readonly IReadOnlyCollection<RelicOptions> _earlierCharacterRelics = earlierCharacterRelics ?? [];
 
     public abstract RelicRarity RelicRarity { get; }
 
@@ -46,16 +63,22 @@ public abstract class BaseRelicFilter(RelicOptions relicOption, int index = 0) :
             return ShuffledPool(seed, RelicCounter, RelicRules.GetRelicPool(RelicRarity))[^(index + 1)] == relicOption;
         }
 
+        if (SharedIndex is not { } sharedIndex)
+        {
+            return ShuffledPool(seed, RelicCounter, RelicRules.GetRelicPool(RelicRarity))[index] == relicOption;
+        }
+
         // The shared bag is cheaper (no character relics) and doesn't depend on the character, so check it first.
         var sharedBag = ShuffledPool(seed, sharedCounter, RelicRules.GetSharedRelicPool(RelicRarity));
-        if (sharedBag[index] != relicOption)
+        if (sharedBag[sharedIndex] != relicOption)
         {
             return false;
         }
 
         var playerBag = ShuffledPool(seed, RelicCounter, RelicRules.GetRelicPool(RelicRarity));
         return playerBag[index] == relicOption &&
-               playerBag.Take(index).All(relic => sharedBag.IndexOf(relic, 0, index) >= 0);
+               playerBag.Take(index).All(relic =>
+                   _earlierCharacterRelics.Contains(relic) || sharedBag.IndexOf(relic, 0, sharedIndex) >= 0);
     }
 
     private static List<RelicOptions> ShuffledPool(string seed, int counter, IEnumerable<RelicOptions> pool)

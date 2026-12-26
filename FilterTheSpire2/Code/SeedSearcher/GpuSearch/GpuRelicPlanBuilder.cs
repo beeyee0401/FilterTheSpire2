@@ -52,6 +52,13 @@ internal static class GpuRelicPlanBuilder
             return GpuRelicStages.Build(wanted, [(f.RelicCounter, playerPool, true)], f.Index);
         }
 
+        // Chests don't matter for a character relic. A relic behind one is in a different place in each list, which a
+        // stage can't express, so that only checks the player's list and leaves the chests' to the CPU.
+        if (f.SharedIndex != f.Index)
+        {
+            return GpuRelicStages.Build(wanted, [(f.RelicCounter, playerPool, false)], f.Index);
+        }
+
         return GpuRelicStages.Build(wanted,
         [
             (sharedCounter, Ints(RelicRules.GetSharedRelicPool(f.RelicRarity)), false),

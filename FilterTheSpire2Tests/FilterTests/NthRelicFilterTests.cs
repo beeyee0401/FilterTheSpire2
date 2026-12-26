@@ -97,12 +97,117 @@ public class NthRelicFilterTests
             var playerBag = Bag(seed, probe.RelicCounter, RelicRules.GetRelicPool(rarity));
             var possible = EveryPossibleNthRelic(chestBag, playerBag, index);
 
-            foreach (var relic in possible.Append(chestBag[index]).Append(playerBag[index]).Distinct())
+            foreach (var relic in possible.Append(chestBag[index]).Append(playerBag[index]).Distinct()
+                         .Where(relic => !RelicRules.IsCharacterRelic(relic))) // those follow their own rule, below
             {
                 var expected = possible.Count == 1 && possible.Contains(relic);
                 Assert.AreEqual(expected, Filter(rarity, relic, index).IsSeedValid(request, seed), $"{seed} {relic}");
                 matches += expected ? 1 : 0;
             }
+        }
+
+        Assert.IsGreaterThan(0, matches, "No seed matched, so the test proves little");
+    }
+
+    [TestMethod]
+    public void CharacterRelic_IsThatPlaceFromElites_AndChestsNeverPushItBack()
+    {
+        FilterTheSpire2Config.Character = CharacterOptions.Silent;
+        const RelicOptions wanted = RelicOptions.SneckoSkull;
+        var request = FilterTestHelpers.Request();
+        var probe = Filter(RelicRarity.Common, RelicOptions.Any, 0);
+        var matches = 0;
+
+        foreach (var seed in Seeds())
+        {
+            var place = Bag(seed, probe.RelicCounter, RelicRules.GetRelicPool(RelicRarity.Common)).IndexOf(wanted);
+            for (var index = 0; index < 3; index++)
+            {
+                Assert.AreEqual(place == index, Filter(RelicRarity.Common, wanted, index).IsSeedValid(request, seed), seed);
+            }
+
+            if (place > 2)
+            {
+                continue;
+            }
+
+            matches++;
+
+            // Open up to three chests first, then count how many elite relics it takes.
+            for (var chests = 0; chests <= 3; chests++)
+            {
+                var chest = Bag(seed, probe.SharedRelicCounter!.Value, RelicRules.GetSharedRelicPool(RelicRarity.Common));
+                var player = Bag(seed, probe.RelicCounter, RelicRules.GetRelicPool(RelicRarity.Common));
+                chest.Take(chests).ToList().ForEach(relic => player.Remove(relic));
+
+                Assert.IsLessThanOrEqualTo(place, player.IndexOf(wanted), $"{seed} after {chests} chests");
+            }
+        }
+
+        Assert.IsGreaterThan(0, matches, "No seed matched, so the test proves little");
+    }
+
+    [TestMethod]
+    public void RelicBehindACharacterRelic_ComesNextFromBothElitesAndChests()
+    {
+        FilterTheSpire2Config.Character = CharacterOptions.Silent;
+        FilterTheSpire2Config.CommonRelic = RelicOptions.SneckoSkull;
+        var request = FilterTestHelpers.Request();
+        var probe = Filter(RelicRarity.Common, RelicOptions.Any, 0);
+        var matches = 0;
+
+        foreach (var seed in Seeds())
+        {
+            var chest = Bag(seed, probe.SharedRelicCounter!.Value, RelicRules.GetSharedRelicPool(RelicRarity.Common));
+            var player = Bag(seed, probe.RelicCounter, RelicRules.GetRelicPool(RelicRarity.Common));
+
+            foreach (var second in new[] { chest[0], player[1] }.Where(r => r != RelicOptions.SneckoSkull).Distinct())
+            {
+                FilterTheSpire2Config.SecondCommonRelic = second;
+                var filters = FilterManager.CreateFiltersFromSettings();
+
+                // The first elite gives the character relic; after that, an elite and a chest both give the second.
+                var expected = player[0] == RelicOptions.SneckoSkull && player[1] == second && chest[0] == second;
+                Assert.AreEqual(expected, filters.All(filter => filter.IsSeedValid(request, seed)), $"{seed} {second}");
+
+                if (expected)
+                {
+                    matches++;
+                    var plan = GpuPlanBuilder.Build(FilterTestHelpers.Request(filters: filters)).Plan;
+                    var hash = RngHelper.GetSeedHash(seed);
+                    Assert.IsTrue(GpuRelicStages.Accepts(hash, plan.Relic1, plan.RelicStream, oneDraw: 1), seed);
+                    Assert.IsTrue(GpuRelicStages.Accepts(hash, plan.Relic2, plan.RelicStream, oneDraw: 1), seed);
+                }
+            }
+        }
+
+        Assert.IsGreaterThan(0, matches, "No seed matched, so the test proves little");
+    }
+
+    [TestMethod]
+    public void RelicBehindACharacterRelicAndAnother_NeedsTheSameOtherInBothBags()
+    {
+        FilterTheSpire2Config.Character = CharacterOptions.Silent;
+        var request = FilterTestHelpers.Request();
+        var probe = Filter(RelicRarity.Common, RelicOptions.Any, 0);
+        var matches = 0;
+
+        foreach (var i in Enumerable.Range(1, SampleSeeds * 4))
+        {
+            var seed = RngHelper.GetRandomSeed((ulong)i);
+            var player = Bag(seed, probe.RelicCounter, RelicRules.GetRelicPool(RelicRarity.Common));
+            if (!player.Take(2).Contains(RelicOptions.SneckoSkull))
+            {
+                continue;
+            }
+
+            var chest = Bag(seed, probe.SharedRelicCounter!.Value, RelicRules.GetSharedRelicPool(RelicRarity.Common));
+            var other = player.Take(2).First(relic => relic != RelicOptions.SneckoSkull);
+            var expected = chest[0] == other && chest[1] == player[2];
+            var filter = new CommonRelicFilter(player[2], 2, [RelicOptions.SneckoSkull]);
+
+            Assert.AreEqual(expected, filter.IsSeedValid(request, seed), seed);
+            matches += expected ? 1 : 0;
         }
 
         Assert.IsGreaterThan(0, matches, "No seed matched, so the test proves little");

@@ -113,11 +113,8 @@ public static class CharacterConfigController
     {
         var source = RelicMasterItems[relicRarity];
 
-        // Character relics can never be guaranteed as the first common/uncommon/rare relic, because
-        // treasure chests draw from the shared bag, which never contains them. Shop relics only come from shops.
-        var relicPool = (relicRarity == RelicRarity.Shop
-            ? RelicRules.GetRelicPool(relicRarity)
-            : RelicRules.GetSharedRelicPool(relicRarity)).ToHashSet();
+        // The picked character's relics are listed too; with no character picked, only the ones everybody can find.
+        var relicPool = RelicRules.GetRelicDisplayPool(relicRarity).ToHashSet();
         
         var rebuilt = new List<NConfigDropdownItem.ItemData>();
         foreach (var item in source)
@@ -138,16 +135,11 @@ public static class CharacterConfigController
             rebuilt.Add(item);
         }
 
-        var characterSpecificRelics = RelicRules.CharacterSpecificRelics.Values
-            .SelectMany(c => c.Values)
-            .SelectMany(r => r);
-
         ConfigDropdownUtilities.RefreshDropdownItems(dropdown, rebuilt);
 
-        // Reset to Any if a selection is a character relic that's no longer listed: either the character changed,
-        // or (for common/uncommon/rare) a saved config picked a character relic before they were removed.
+        // Reset to Any if a selection is another character's relic.
         if ((shouldCheckToReset || relicRarity != RelicRarity.Shop) &&
-            RelicSlots.Reset(relicRarity, relic => characterSpecificRelics.Contains(relic) && !relicPool.Contains(relic)))
+            RelicSlots.Reset(relicRarity, relic => RelicRules.IsCharacterRelic(relic) && !relicPool.Contains(relic)))
         {
             dropdown.SetFromProperty();
             ModConfig.SaveDebounced<FilterTheSpire2Config>();

@@ -7,6 +7,7 @@ using FilterTheSpire2.Code.Relics;
 using Godot;
 using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.ControllerInput;
+using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
@@ -245,8 +246,14 @@ public static class RelicPicker
             }
         }
 
+        // Only the rows for relics found in both chests and elsewhere need to say which ones chests don't have.
+        bool IsNeverInChests(object? value) =>
+            slots.Count > 1 &&
+            !RelicSlots.GetSlots(RelicRarity.Shop).Contains(slot) &&
+            value is RelicOptions relic && RelicRules.IsCharacterRelic(relic);
+
         RelicPickerChoice ToChoice(NConfigDropdownItem.ItemData item) => new(
-            item.Text,
+            IsNeverInChests(item.Value) ? $"{item.Text} (elites and events only)" : item.Text,
             RelicImages.GetIcon(item.Value),
             () => RelicImages.GetDescription(item.Value),
             () => Select(config, dropdown, slot, isOwnSetting: slot == slots[0], item));
