@@ -1,5 +1,4 @@
 using System.Reflection;
-using BaseLib;
 using BaseLib.Config;
 using BaseLib.Config.UI;
 using FilterTheSpire2.Code.Acts;
@@ -15,7 +14,6 @@ using FilterTheSpire2.Code.Relics;
 using Godot;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Saves;
-using MegaCrit.Sts2.Core.Unlocks;
 
 namespace FilterTheSpire2.Code.Config;
 

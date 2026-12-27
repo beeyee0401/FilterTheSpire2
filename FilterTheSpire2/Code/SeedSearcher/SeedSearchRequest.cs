@@ -1,6 +1,5 @@
 using FilterTheSpire2.Code.Filters;
 using MegaCrit.Sts2.Core.Entities.Ascension;
-using MegaCrit.Sts2.Core.Models;
 
 namespace FilterTheSpire2.Code.SeedSearcher;
 

@@ -18,7 +18,6 @@ public static class NeowConfigController
     private static readonly Dictionary<string, List<NConfigDropdownItem.ItemData>> MasterItems = new();
     private static readonly Dictionary<string, NConfigOptionRow> OptionRows = new();
     private static readonly Dictionary<string, ColorRect> Dividers = new();
-    private static Control? _optionContainer;
  
     private static readonly (string PropName, NeowOptions RequiredOption)[] NeowSubOptions =
     [
@@ -46,7 +45,6 @@ public static class NeowConfigController
  
     public static void SetupNeowDropdownConfig(Control optionContainer)
     {
-        _optionContainer = optionContainer;
         OptionRows.Clear();
         Dividers.Clear();
         Dropdowns.Clear();

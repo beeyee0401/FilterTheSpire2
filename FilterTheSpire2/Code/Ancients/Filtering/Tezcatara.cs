@@ -8,10 +8,6 @@ public class Tezcatara : AbstractAncient
 {
     public const string AncientId = "TEZCATARA";
 
-    /// <summary>One relic is picked from each list, in order, with every condition met. Shared with the GPU search.</summary>
-    public static readonly ImmutableArray<ImmutableArray<TezcataraOptions>> OptionLists =
-        BuildOptionLists(ConditionScenario.None.WithMet(AncientCondition.NutritiousSoup));
-
     public Tezcatara()
     {
         Id = AncientId;

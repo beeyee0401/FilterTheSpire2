@@ -1,5 +1,4 @@
 using FilterTheSpire2.Code.Ancients.Config;
-using MegaCrit.Sts2.Core.Models;
 
 namespace FilterTheSpire2.Code.Ancients.Filtering;
 
