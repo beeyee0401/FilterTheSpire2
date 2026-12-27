@@ -54,6 +54,9 @@ public static class CardPickerScreen
 
     private const float SidebarWidth = 288f;
 
+    /// <summary>There are about 200 pixels between the filters above the button and the toggles below it.</summary>
+    private const float AnyButtonGap = 24f;
+
     private static NCardLibrary? _library;
     private static NCardLibraryGrid? _grid;
     private static Label? _title;
@@ -468,6 +471,15 @@ public static class CardPickerScreen
         var toggles = multiplayer.GetParent();
         toggles.AddChild(anyButton);
         toggles.MoveChild(anyButton, multiplayer.GetIndex());
+
+        // The toggles are lined up from the bottom, so a gap below the button moves it up, away from them.
+        var gap = new Control
+        {
+            CustomMinimumSize = new Vector2(0f, AnyButtonGap),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        toggles.AddChild(gap);
+        toggles.MoveChild(gap, anyButton.GetIndex() + 1);
 
         var above = library.GetNode<Control>("%AlphabetSorter");
         var below = library.GetNode<Control>("%Stats");
