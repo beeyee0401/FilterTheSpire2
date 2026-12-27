@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using FilterTheSpire2.Code.Config.Logic;
 using Godot;
@@ -20,6 +21,23 @@ namespace FilterTheSpire2.Code.Config.UI;
 /// <param name="Select">Picks the card.</param>
 public sealed record CardPickerChoice(string ClassName, Action Select);
 
+/// <summary>What to pick a card for.</summary>
+/// <param name="Settings">The settings screen, which the picker covers.</param>
+/// <param name="Title">What is being picked, e.g. "Lead Paperweight card".</param>
+/// <param name="AnyName">The name of the choice that clears the pick.</param>
+/// <param name="PickAny">Clears the pick.</param>
+/// <param name="Choices">The cards to offer.</param>
+/// <param name="PickedClassName">The current pick, or null for none.</param>
+/// <param name="Font">Font for the title and the button.</param>
+public sealed record CardPickerRequest(
+    NSubmenu Settings,
+    string Title,
+    string AnyName,
+    Action PickAny,
+    IReadOnlyList<CardPickerChoice> Choices,
+    string? PickedClassName,
+    Font Font);
+
 /// <summary>
 /// The card grid: the Compendium's own card library with its search, filters and sorting, limited to the cards a
 /// setting offers. Clicking a card picks it instead of enlarging it (right-click still does that).
@@ -27,6 +45,8 @@ public sealed record CardPickerChoice(string ClassName, Action Select);
 /// It's a separate copy of the screen, so the real Compendium isn't changed. It lies on top of the settings rather
 /// than being opened as the next menu, because the settings screen rebuilds itself whenever it's hidden and would
 /// come back scrolled to the top.
+///
+/// Making the screen and its cards takes a noticeable moment, so <see cref="Prepare"/> does it ahead of time.
 /// </summary>
 public static class CardPickerScreen
 {
@@ -44,6 +64,12 @@ public static class CardPickerScreen
 
     private static Session? _session;
 
+    /// <summary>The cards and character the hidden screen is ready to show, or null if it has to be filled first.</summary>
+    private static (List<CardModel> Offered, NCardPoolFilter? Pool)? _prepared;
+
+    /// <summary>Set while the filters are being reset, so that the grid is only filled once, afterwards.</summary>
+    public static bool IsResetting { get; private set; }
+
     /// <summary>What is being picked while the screen is open.</summary>
     private sealed record Session(
         NSubmenu Settings,
@@ -53,59 +79,53 @@ public static class CardPickerScreen
         Action PickAny,
         Action Close);
 
-    public static bool IsPicker(NCardLibrary library) => _session != null && library == _library;
+    public static bool IsPicker(NCardLibrary library) => library == _library;
 
-    /// <param name="settings">The settings screen, which the picker covers.</param>
-    /// <param name="title">What is being picked, e.g. "Lead Paperweight card".</param>
-    /// <param name="anyName">The name of the choice that clears the pick.</param>
-    /// <param name="pickAny">Clears the pick.</param>
-    /// <param name="choices">The cards to offer.</param>
-    /// <param name="pickedClassName">The current pick, or null for none.</param>
-    /// <param name="font">Font for the title and the button.</param>
-    /// <param name="close">Called when the player picks something or backs out. Has to call <see cref="Close"/>.</param>
-    public static void Open(
-        NSubmenu settings,
-        string title,
-        string anyName,
-        Action pickAny,
-        IReadOnlyList<CardPickerChoice> choices,
-        string? pickedClassName,
-        Font font,
-        Action close)
+    /// <summary>Makes the hidden screen ready for this request, so that opening it only has to show it.</summary>
+    public static void Prepare(CardPickerRequest request)
     {
-        if (_session != null || GetLibrary(settings.GetParent(), font) is not { } library || _grid is not { } grid)
+        var timer = Stopwatch.StartNew();
+        if (_session != null || GetLibrary(request.Settings.GetParent(), request.Font) is not { } library)
         {
             return;
         }
 
-        var byClassName = choices.ToDictionary(choice => choice.ClassName);
-        var offered = _libraryCards.Where(card => byClassName.ContainsKey(GetClassName(card))).ToList();
-        var picked = offered.FirstOrDefault(card => GetClassName(card) == pickedClassName);
+        var offered = GetOffered(request);
+        if (Fill(library, offered, FindPicked(offered, request)))
+        {
+            MainFile.Logger.Info($"Card picker prepared in {timer.ElapsedMilliseconds} ms");
+        }
+    }
 
-        _session = new Session(settings, settings.Modulate, byClassName, picked, pickAny, close);
+    /// <param name="request">What to pick a card for.</param>
+    /// <param name="close">Called when the player picks something or backs out. Has to call <see cref="Close"/>.</param>
+    public static void Open(CardPickerRequest request, Action close)
+    {
+        var timer = Stopwatch.StartNew();
+        var settings = request.Settings;
+        if (_session != null || GetLibrary(settings.GetParent(), request.Font) is not { } library || _grid is not { } grid)
+        {
+            return;
+        }
+
+        var offered = GetOffered(request);
+        var picked = FindPicked(offered, request);
+        var choices = request.Choices.ToDictionary(choice => choice.ClassName);
+        _session = new Session(settings, settings.Modulate, choices, picked, request.PickAny, close);
 
         try
         {
-            var gridCards = GetField<List<CardModel>>(grid, "_allCards");
-            gridCards.Clear();
-            gridCards.AddRange(offered);
-
-            library.OnSubmenuOpened(); // resets the search and the filters
-
-            // The game hides cards the player hasn't come across yet, but they can be picked all the same.
-            var ids = offered.Select(card => card.Id).ToList();
-            GetField<HashSet<ModelId>>(grid, "_seenCards").UnionWith(ids);
-            GetField<HashSet<ModelId>>(grid, "_unlockedCards").UnionWith(ids);
+            var wasPrepared = !Fill(library, offered, picked);
+            var pool = _prepared?.Pool;
+            _prepared = null; // the player can change the filters from here on
 
             if (picked != null)
             {
                 grid.HighlightCard(picked);
             }
 
-            var firstPool = ShowPoolsOf(library, offered, picked);
-
-            _title!.Text = title;
-            _anyButton!.Text = anyName;
+            _title!.Text = request.Title;
+            _anyButton!.Text = request.AnyName;
             RelicPickerPopup.SetSelected(_anyButton, picked == null);
 
             // Transparent rather than hidden, see above. It must not take clicks or the controller's focus meanwhile.
@@ -116,13 +136,78 @@ public static class CardPickerScreen
             library.MoveToFront();
             library.Visible = true;
             NHotkeyManager.Instance?.AddBlockingScreen(library);
-            firstPool?.TryGrabFocus();
+            pool?.TryGrabFocus();
+
+            MainFile.Logger.Info($"Card picker opened in {timer.ElapsedMilliseconds} ms (prepared: {wasPrepared})");
         }
         catch
         {
             Close(); // or the settings would stay unusable
             throw;
         }
+    }
+
+    private static List<CardModel> GetOffered(CardPickerRequest request)
+    {
+        var names = request.Choices.Select(choice => choice.ClassName).ToHashSet();
+        return _libraryCards.Where(card => names.Contains(GetClassName(card))).ToList();
+    }
+
+    private static CardModel? FindPicked(List<CardModel> offered, CardPickerRequest request) =>
+        offered.FirstOrDefault(card => GetClassName(card) == request.PickedClassName);
+
+    /// <summary>Resets the screen's filters and fills it with these cards, unless that's what it's prepared for.</summary>
+    /// <returns>Whether it had to be filled.</returns>
+    private static bool Fill(NCardLibrary library, List<CardModel> offered, CardModel? picked)
+    {
+        var pools = GetField<Dictionary<NCardPoolFilter, Func<CardModel, bool>>>(library, "_poolFilters");
+
+        // Start with the picked card's character (or curses, colorless cards...).
+        var pool = pools.FirstOrDefault(entry => picked != null && entry.Value(picked)).Key ??
+                   pools.FirstOrDefault(entry => offered.Any(entry.Value)).Key;
+
+        if (_prepared is { } prepared && prepared.Pool == pool && prepared.Offered.SequenceEqual(offered))
+        {
+            return false;
+        }
+
+        _prepared = null;
+        var grid = _grid!;
+        var gridCards = GetField<List<CardModel>>(grid, "_allCards");
+        gridCards.Clear();
+        gridCards.AddRange(offered);
+
+        IsResetting = true;
+        try
+        {
+            library.OnSubmenuOpened(); // resets the search and the filters
+        }
+        finally
+        {
+            IsResetting = false;
+        }
+
+        // The game hides cards the player hasn't come across yet, but they can be picked all the same.
+        var ids = offered.Select(card => card.Id).ToList();
+        GetField<HashSet<ModelId>>(grid, "_seenCards").UnionWith(ids);
+        GetField<HashSet<ModelId>>(grid, "_unlockedCards").UnionWith(ids);
+
+        // Only show the buttons for characters with a card to pick.
+        foreach (var (button, contains) in pools)
+        {
+            button.IsSelected = button == pool;
+            button.Visible = offered.Any(contains);
+        }
+
+        if (pool != null)
+        {
+            // Where the controller starts. By default that's Ironclad's button, which may be hidden now.
+            SetField(library, "_lastHoveredControl", pool);
+            library.Call(NCardLibrary.MethodName.UpdateCardPoolFilter, pool); // fills the grid
+        }
+
+        _prepared = (offered, pool);
+        return true;
     }
 
     /// <summary>Hides the picker and shows the settings again. Does nothing if it isn't open.</summary>
@@ -170,7 +255,7 @@ public static class CardPickerScreen
     /// <summary>Marks the picked card once the grid has made its cards, which it does without marking any.</summary>
     public static void MarkPicked(NCardLibraryGrid grid)
     {
-        if (_session == null || grid != _grid)
+        if (grid != _grid)
         {
             return;
         }
@@ -183,7 +268,7 @@ public static class CardPickerScreen
             }
 
             card.CardHighlight.Modulate = NCardHighlight.gold; // also for cards scrolled into view later
-            if (holder.CardModel == _session.Picked)
+            if (_session?.Picked != null && holder.CardModel == _session.Picked)
             {
                 card.CardHighlight.AnimShow();
             }
@@ -234,35 +319,6 @@ public static class CardPickerScreen
                card.Rarity.ToString().Equals(search, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// Shows only the buttons for characters (or curses, colorless cards...) with a card to pick, and starts with the
-    /// picked card's.
-    /// </summary>
-    private static NCardPoolFilter? ShowPoolsOf(NCardLibrary library, List<CardModel> offered, CardModel? picked)
-    {
-        NCardPoolFilter? first = null;
-        var pools = GetField<Dictionary<NCardPoolFilter, Func<CardModel, bool>>>(library, "_poolFilters");
-        foreach (var (pool, contains) in pools)
-        {
-            pool.IsSelected = false;
-            pool.Visible = offered.Any(contains);
-            if (pool.Visible && (first == null || (picked != null && contains(picked))))
-            {
-                first = pool;
-            }
-        }
-
-        if (first != null)
-        {
-            // Where the controller starts. By default that's Ironclad's button, which may be hidden now.
-            SetField(library, "_lastHoveredControl", first);
-            first.IsSelected = true;
-            library.Call(NCardLibrary.MethodName.UpdateCardPoolFilter, first);
-        }
-
-        return first;
-    }
-
     /// <summary>The picker's copy of the card library, which is kept until the main menu is gone.</summary>
     private static NCardLibrary? GetLibrary(Node parent, Font font)
     {
@@ -289,6 +345,7 @@ public static class CardPickerScreen
 
         AddTitleAndAnyButton(library, font);
 
+        _prepared = null;
         _library = library;
         _grid = grid;
         _libraryCards = GetField<List<CardModel>>(grid, "_allCards")

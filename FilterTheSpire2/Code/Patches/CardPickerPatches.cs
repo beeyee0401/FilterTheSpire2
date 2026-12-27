@@ -11,11 +11,15 @@ namespace FilterTheSpire2.Code.Patches;
 [HarmonyPatch(typeof(NCardLibrary), "UpdateFilter")]
 internal class CardPickerSearchPatch
 {
+    [HarmonyPrefix]
+    private static bool Prefix(NCardLibrary __instance) =>
+        !(CardPickerScreen.IsResetting && CardPickerScreen.IsPicker(__instance));
+
     // The game applies the filter a moment later, so it's not too late to change it.
     [HarmonyPostfix]
     private static void Postfix(NCardLibrary __instance, ref Func<CardModel, bool> ____filter)
     {
-        if (CardPickerScreen.IsPicker(__instance))
+        if (CardPickerScreen.IsPicker(__instance) && !CardPickerScreen.IsResetting)
         {
             ____filter = CardPickerScreen.IncludeUndiscovered(__instance, ____filter);
         }

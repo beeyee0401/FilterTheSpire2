@@ -52,7 +52,13 @@ public static class RelicPicker
     /// <summary>Ends the relic's description and leaves a small gap: an empty line in a small font.</summary>
     private const string WarningGap = "\n[font_size=8]\n[/font_size]";
 
+    /// <summary>Lets the settings settle first, as preparing the card screen can briefly stop the game.</summary>
+    private const double CardScreenDelay = 0.5;
+
     private static CanvasLayer? _openPopup;
+
+    /// <summary>The button the card screen is kept ready for: the last one clicked, or else the first one shown.</summary>
+    private static Button? _preparedFor;
 
     public static bool HasPicker(PropertyInfo property) =>
         IsRelicSetting(property) || IsEventSetting(property) || IsCardSetting(property);
@@ -104,6 +110,13 @@ public static class RelicPicker
             container.AddChild(button);
 
             refreshes.Add(() => ShowCurrent(slotButton, dropdown, slot, emptyText));
+
+            if (IsCardSetting(slot))
+            {
+                refreshes.Add(() => PrepareCardScreenSoon(config, dropdown, slot, button));
+                // Also when the settings are opened, or the row turns up because of another setting.
+                button.VisibilityChanged += () => PrepareCardScreenSoon(config, dropdown, slot, button);
+            }
         }
 
         if (slots.Count > 1)
@@ -365,14 +378,62 @@ public static class RelicPicker
         PropertyInfo setting,
         Button openedFrom)
     {
-        var items = ConfigDropdownUtilities.GetItems(dropdown);
-        var anyItem = items.FirstOrDefault(item => IsAny(item.Value));
-        if (anyItem == null || GetSettingsScreen(openedFrom) is not { } settings)
+        if (GetCardRequest(config, dropdown, setting, openedFrom) is not { } request)
         {
             return;
         }
 
-        CardPickerScreen.Open(
+        _preparedFor = openedFrom;
+        CardPickerScreen.Open(request, () =>
+        {
+            CloseAndFocus(openedFrom);
+            PrepareCardScreenSoon(config, dropdown, setting, openedFrom); // for the next time
+        });
+    }
+
+    private static void PrepareCardScreenSoon(
+        FilterTheSpire2Config config,
+        NConfigDropdown dropdown,
+        PropertyInfo setting,
+        Button button)
+    {
+        if (!button.IsInsideTree() || !button.IsVisibleInTree())
+        {
+            return;
+        }
+
+        button.GetTree().CreateTimer(CardScreenDelay).Timeout += () =>
+        {
+            if (!IsShown(button) || (_preparedFor != button && IsShown(_preparedFor)))
+            {
+                return;
+            }
+
+            if (GetCardRequest(config, dropdown, setting, button) is { } request)
+            {
+                _preparedFor = button;
+                CardPickerScreen.Prepare(request);
+            }
+        };
+
+        static bool IsShown(Button? button) =>
+            GodotObject.IsInstanceValid(button) && button!.IsVisibleInTree();
+    }
+
+    private static CardPickerRequest? GetCardRequest(
+        FilterTheSpire2Config config,
+        NConfigDropdown dropdown,
+        PropertyInfo setting,
+        Button button)
+    {
+        var items = ConfigDropdownUtilities.GetItems(dropdown);
+        var anyItem = items.FirstOrDefault(item => IsAny(item.Value));
+        if (anyItem == null || GetSettingsScreen(button) is not { } settings)
+        {
+            return null;
+        }
+
+        return new CardPickerRequest(
             settings,
             GetTitle(config, setting),
             anyItem.Text,
@@ -382,9 +443,7 @@ public static class RelicPicker
                 .Select(item => new CardPickerChoice(item.Value!.ToString()!, () => SelectItem(item)))
                 .ToList(),
             setting.GetValue(null)?.ToString(),
-            GameFont,
-            () => CloseAndFocus(openedFrom));
-        return;
+            GameFont);
 
         void SelectItem(NConfigDropdownItem.ItemData item) => Select(config, dropdown, setting, isOwnSetting: true, item);
     }
