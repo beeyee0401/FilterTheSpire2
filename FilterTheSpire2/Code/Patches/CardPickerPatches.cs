@@ -1,6 +1,7 @@
 using FilterTheSpire2.Code.Config.UI;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 
@@ -30,7 +31,42 @@ internal class CardPickerSearchPatch
 internal class CardPickerHighlightPatch
 {
     [HarmonyPostfix]
-    private static void Postfix(NCardLibraryGrid __instance) => CardPickerScreen.MarkPicked(__instance);
+    private static void Postfix(NCardLibraryGrid __instance)
+    {
+        CardPickerScreen.MarkPicked(__instance);
+        CardPickerScreen.CheckLoaded(__instance);
+    }
+}
+
+// The cards fade in and out. While the picker is hidden, that would only delay it.
+[HarmonyPatch(typeof(NCardGrid), "AnimateIn")]
+internal class CardPickerAnimateInPatch
+{
+    [HarmonyPrefix]
+    private static bool Prefix(NCardGrid __instance, ref Task __result) =>
+        CardPickerAnimations.PlayUnlessHidden(__instance, ref __result);
+}
+
+[HarmonyPatch(typeof(NCardGrid), nameof(NCardGrid.AnimateOut))]
+internal class CardPickerAnimateOutPatch
+{
+    [HarmonyPrefix]
+    private static bool Prefix(NCardGrid __instance, ref Task __result) =>
+        CardPickerAnimations.PlayUnlessHidden(__instance, ref __result);
+}
+
+internal static class CardPickerAnimations
+{
+    public static bool PlayUnlessHidden(NCardGrid grid, ref Task result)
+    {
+        if (!CardPickerScreen.IsHiddenGrid(grid))
+        {
+            return true;
+        }
+
+        result = Task.CompletedTask;
+        return false;
+    }
 }
 
 [HarmonyPatch(typeof(ActiveScreenContext), nameof(ActiveScreenContext.GetCurrentScreen))]

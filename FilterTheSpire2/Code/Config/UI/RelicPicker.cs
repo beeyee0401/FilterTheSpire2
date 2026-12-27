@@ -384,6 +384,19 @@ public static class RelicPicker
         }
 
         _preparedFor = openedFrom;
+        if (!CardPickerScreen.Prepare(request))
+        {
+            // Try again from the start, as the settings can change meanwhile.
+            CardPickerScreen.WhenLoaded(() =>
+            {
+                if (IsShown(openedFrom))
+                {
+                    OpenCardScreen(config, dropdown, setting, openedFrom);
+                }
+            });
+            return;
+        }
+
         CardPickerScreen.Open(request, () =>
         {
             CloseAndFocus(openedFrom);
@@ -415,10 +428,10 @@ public static class RelicPicker
                 CardPickerScreen.Prepare(request);
             }
         };
-
-        static bool IsShown(Button? button) =>
-            GodotObject.IsInstanceValid(button) && button!.IsVisibleInTree();
     }
+
+    private static bool IsShown(Button? button) =>
+        GodotObject.IsInstanceValid(button) && button!.IsVisibleInTree();
 
     private static CardPickerRequest? GetCardRequest(
         FilterTheSpire2Config config,
