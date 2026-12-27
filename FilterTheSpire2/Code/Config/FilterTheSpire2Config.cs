@@ -9,6 +9,7 @@ using FilterTheSpire2.Code.Characters;
 using FilterTheSpire2.Code.Config.Logic;
 using FilterTheSpire2.Code.Config.UI;
 using FilterTheSpire2.Code.Events;
+using FilterTheSpire2.Code.Helpers;
 using FilterTheSpire2.Code.Potions;
 using FilterTheSpire2.Code.Relics;
 using Godot;
@@ -285,12 +286,12 @@ public class FilterTheSpire2Config : SimpleModConfig
     
     public override void SetupConfigUI(Control optionContainer)
     {
-        if (SaveManager.Instance.GetUnlocksRemaining() > 0)
+        if (!UnlockHelper.HasEverythingUnlocked(SaveManager.Instance.GenerateUnlockStateFromProgress().ToSerializable()))
         {
             var label = new Label
             {
                 Text = LocString.GetIfExists("settings_ui", $"{ModPrefix}unlock_message")?.GetRawText() ?? 
-                       "You must have everything unlocked to use Filter the Spire. Play more or use the 'unlock all' console command!",
+                       "You must have everything unlocked and revealed on the Timeline to use Filter the Spire 2. Play more or use the 'unlock all' console command!",
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart
