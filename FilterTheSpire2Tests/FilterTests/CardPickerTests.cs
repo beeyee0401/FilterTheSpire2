@@ -45,6 +45,8 @@ public class CardPickerTests
     [DataRow(typeof(NCardLibrary), "UpdateFilter")]
     [DataRow(typeof(NCardLibrary), "UpdateCardPoolFilter")]
     [DataRow(typeof(NCardLibraryGrid), "InitGrid")]
+    [DataRow(typeof(NCardGrid), "AnimateIn")]
+    [DataRow(typeof(NCardGrid), "AnimateOut")]
     [DataRow(typeof(ActiveScreenContext), "GetCurrentScreen")]
     public void Methods_StillExist(Type type, string method) =>
         Assert.IsNotNull(type.GetMethod(method, Private | BindingFlags.Public | BindingFlags.DeclaredOnly), $"{type.Name}.{method}");

@@ -67,6 +67,12 @@ public static class CardPickerScreen
     /// <summary>The cards and character the hidden screen is ready to show, or null if it has to be filled first.</summary>
     private static (List<CardModel> Offered, NCardPoolFilter? Pool)? _prepared;
 
+    /// <summary>Whether the cards for <see cref="_prepared"/> are in the grid. The game makes them a moment later.</summary>
+    private static bool _isLoaded;
+
+    /// <summary>Opens the screen the player is waiting for, once it's loaded.</summary>
+    private static Action? _onLoaded;
+
     /// <summary>Set while the filters are being reset, so that the grid is only filled once, afterwards.</summary>
     public static bool IsResetting { get; private set; }
 
@@ -81,13 +87,17 @@ public static class CardPickerScreen
 
     public static bool IsPicker(NCardLibrary library) => library == _library;
 
+    /// <summary>Whether this is the picker's grid while nobody sees it, so that animating it would only take time.</summary>
+    public static bool IsHiddenGrid(NCardGrid grid) => grid == _grid && _session == null;
+
     /// <summary>Makes the hidden screen ready for this request, so that opening it only has to show it.</summary>
-    public static void Prepare(CardPickerRequest request)
+    /// <returns>Whether it's loaded already. If not, see <see cref="WhenLoaded"/>.</returns>
+    public static bool Prepare(CardPickerRequest request)
     {
         var timer = Stopwatch.StartNew();
         if (_session != null || GetLibrary(request.Settings.GetParent(), request.Font) is not { } library)
         {
-            return;
+            return false;
         }
 
         var offered = GetOffered(request);
@@ -95,8 +105,39 @@ public static class CardPickerScreen
         {
             MainFile.Logger.Info($"Card picker prepared in {timer.ElapsedMilliseconds} ms");
         }
+
+        return _isLoaded;
     }
 
+    /// <summary>
+    /// Does this once the screen is loaded, unless the settings are closed or something else is opened first.
+    /// </summary>
+    public static void WhenLoaded(Action action) => _onLoaded = action;
+
+    /// <summary>Has to be called whenever the grid has made its cards, to notice when the screen is loaded.</summary>
+    public static void CheckLoaded(NCardLibraryGrid grid)
+    {
+        if (grid != _grid || _isLoaded || _prepared is not { } prepared)
+        {
+            return;
+        }
+
+        // It can also be the previous cards that were still on their way.
+        var filter = GetField<Func<CardModel, bool>>(_library!, "_filter");
+        if (!grid.VisibleCards.ToHashSet().SetEquals(prepared.Offered.Where(filter)))
+        {
+            return;
+        }
+
+        _isLoaded = true;
+        if (_onLoaded is { } onLoaded)
+        {
+            _onLoaded = null;
+            Callable.From(onLoaded).CallDeferred(); // the grid isn't quite done yet
+        }
+    }
+
+    /// <summary>Shows the screen. Call <see cref="Prepare"/> first, or the player sees the cards change.</summary>
     /// <param name="request">What to pick a card for.</param>
     /// <param name="close">Called when the player picks something or backs out. Has to call <see cref="Close"/>.</param>
     public static void Open(CardPickerRequest request, Action close)
@@ -166,12 +207,13 @@ public static class CardPickerScreen
         var pool = pools.FirstOrDefault(entry => picked != null && entry.Value(picked)).Key ??
                    pools.FirstOrDefault(entry => offered.Any(entry.Value)).Key;
 
-        if (_prepared is { } prepared && prepared.Pool == pool && prepared.Offered.SequenceEqual(offered))
+        if (_isLoaded && _prepared is { } prepared && prepared.Pool == pool && prepared.Offered.SequenceEqual(offered))
         {
             return false;
         }
 
         _prepared = null;
+        _isLoaded = false;
         var grid = _grid!;
         var gridCards = GetField<List<CardModel>>(grid, "_allCards");
         gridCards.Clear();
@@ -207,12 +249,15 @@ public static class CardPickerScreen
         }
 
         _prepared = (offered, pool);
+        _isLoaded = pool == null; // nothing to wait for
         return true;
     }
 
-    /// <summary>Hides the picker and shows the settings again. Does nothing if it isn't open.</summary>
+    /// <summary>Hides the picker and shows the settings again, or stops waiting to open it.</summary>
     public static void Close()
     {
+        _onLoaded = null;
+
         if (_session is not { } session)
         {
             return;
