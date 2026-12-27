@@ -1,5 +1,6 @@
 using FilterTheSpire2.Code.Config;
 using FilterTheSpire2.Code.Filters;
+using FilterTheSpire2.Code.Helpers;
 using FilterTheSpire2.Code.SeedSearcher;
 using Godot;
 using HarmonyLib;
@@ -13,7 +14,6 @@ using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Runs;
-using MegaCrit.Sts2.Core.Unlocks;
 
 namespace FilterTheSpire2.Code.Patches;
 
@@ -40,7 +40,7 @@ internal class BeginRunForAllPlayersPatch
             !_filterableGameModes.Contains(__instance.GameMode) ||
             __instance.IsCustom ||
             __instance.Players.Count > 1 ||
-            __instance.Players[0].unlockState.UnlockedEpochs.Count != UnlockState.all.EpochUnlockCount())
+            !UnlockHelper.HasEverythingUnlocked(__instance.Players[0].unlockState))
         {
             return true;
         }
