@@ -90,8 +90,8 @@ public abstract class BaseCardRewardFilter(
             for (var j = 0; j < cardsPerReward; j++)
             {
                 var (cardPool, cardPoolRarities) = rewardPools[j];
-                var cardRarity = RollForRarity(cardRarityOdds, cardRarityOddsType, CardCreationSource.Other,
-                    cardPoolRarities, false, request.AscensionLevel);
+                var cardRarity = RollForRarity(cardRarityOdds, cardRarityOddsType,
+                    cardPoolRarities, request.AscensionLevel);
 
                 candidates.Clear();
                 foreach (var c in cardPool)
@@ -126,21 +126,9 @@ public abstract class BaseCardRewardFilter(
     private CardRarity RollForRarity(
         CardRarityOdds cardRarityOdds,
         CardRarityOddsType rollMethod,
-        CardCreationSource source,
         HashSet<CardRarity> allowedRarities,
-        bool forceRarityOddsChange,
         AscensionLevel ascension)
     {
-        // var useModifiedOdds =
-        //     forceRarityOddsChange ||
-        //     (source == CardCreationSource.Encounter &&
-        //      (rollMethod == CardRarityOddsType.RegularEncounter ||
-        //       rollMethod == CardRarityOddsType.EliteEncounter ||
-        //       rollMethod == CardRarityOddsType.BossEncounter));
-    
-        // CardRarity rarity = useModifiedOdds
-        //     ? Roll(rollMethod)
-        //     : RollWithBaseOdds(rollMethod);
         var rarity = cardRarityOdds.RollWithBaseOdds(ascension, rollMethod);
     
         return GetNextAllowedRarity(

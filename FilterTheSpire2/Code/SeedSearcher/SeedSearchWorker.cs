@@ -1,7 +1,5 @@
 using FilterTheSpire2.Code.Filters;
 using FilterTheSpire2.Code.Helpers;
-using MegaCrit.Sts2.Core.Entities.Rngs;
-using MegaCrit.Sts2.Core.Helpers;
 
 namespace FilterTheSpire2.Code.SeedSearcher;
 
@@ -34,7 +32,6 @@ public sealed class SeedSearchWorker(
     private SeedSearchResult? TryRandomSeed(ulong candidate)
     {
         var stringSeed = RngHelper.GetRandomSeed(candidate);
-        // var stringSeed = "H9Y15WRF4MWL";
 
         if (!FilterManager.ValidateFilters(request, stringSeed))
         {

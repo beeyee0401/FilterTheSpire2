@@ -28,7 +28,6 @@ public class NeowsBonesFilter(
         var chosen = allPossibleOptions.Take(2).ToList();
         
         var availableCurses = CardRules.CursePool;
-        // var nonCombatGenerationRng = RngHelper.GetPlayerRngType(numSeed, PlayerRngType.NonCombatGeneration);
         var fastForwardCounter = 0;
         if (chosen.Contains(NeowOptions.Kaleidoscope))
         {

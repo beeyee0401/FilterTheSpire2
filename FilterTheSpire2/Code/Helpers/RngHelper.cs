@@ -99,8 +99,6 @@ public static class RngHelper
         return hash;
     }
 
-    public static Rng GetBaseRng(string seed) => new(GetSeedHash(seed));
-    
     public static PriorRngConsumption GetNeowsBonesBaseConsumption(
         int extraRewardsRngSteps = 0, 
         int extraTransformationRngSteps = 0)
